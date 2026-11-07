@@ -825,7 +825,7 @@ namespace pingt
 
     }
 
-    private static List<string> ExpandHosts(string strRangePattern)
+    internal static List<string> ExpandHosts(string strRangePattern)
     {
 
       List<string> objHosts = new List<string>();
