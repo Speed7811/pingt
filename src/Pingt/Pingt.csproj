@@ -10,7 +10,11 @@
     <StartupObject>pingt.pingt</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>pingt.ico</ApplicationIcon>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Version>1.1.0</Version>
+    <AssemblyTitle>Pingt - Command line utility with more powerful functions than ping</AssemblyTitle>
+    <Company>Speed-Soft</Company>
+    <Product>Speed-Soft - Pingt</Product>
+    <Copyright>Speed-Soft 2023-2026</Copyright>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -22,5 +26,11 @@
   <ItemGroup>
     <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.14" />
   </ItemGroup>
+
+  <Target Name="ShortenSourceRevisionId" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
+    <PropertyGroup>
+      <SourceRevisionId>$(SourceRevisionId.Substring(0, 7))</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
 
 </Project>

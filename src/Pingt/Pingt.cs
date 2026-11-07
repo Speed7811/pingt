@@ -19,6 +19,7 @@ namespace pingt
   {
 
     private const string APP_NAME = "Pingt";
+    private static readonly string APP_VERSION = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(pingt).Assembly).InformationalVersion;
 
     private const int MAX_PARALLEL_PING_HOSTS = 10;
 
@@ -1313,7 +1314,7 @@ namespace pingt
       DateTime dtmNow = DateTime.Now;
 
       WriteToEventLog($"Application: {APP_NAME}.exe{Environment.NewLine}" +
-                      $"Version: {System.Reflection.Assembly.GetExecutingAssembly().GetName().Version}{Environment.NewLine}" +
+                      $"Version: {APP_VERSION}{Environment.NewLine}" +
                       $"Command: {string.Join(" ", Environment.GetCommandLineArgs())}{Environment.NewLine}" +
                       $"Date/Time: {dtmNow.ToString(DATETIME_FORMAT)} (UTC: {dtmNow.ToUniversalTime().ToString(DATETIME_FORMAT)}){Environment.NewLine}" +
                       $"{Environment.NewLine}Exception:{Environment.NewLine}" +
@@ -1324,7 +1325,7 @@ namespace pingt
         WriteLineWithColor($"{Environment.NewLine}Oooopppssss... FATAL EXCEPTION OCCURED! Please mail the following information to support@speed-soft.de!{Environment.NewLine}" +
                            $"{Environment.NewLine}-------------------------------------------------------------------------------------------------------{Environment.NewLine}" +
                            $"Date/Time:  {dtmNow.ToString(DATETIME_FORMAT)} (UTC: {dtmNow.ToUniversalTime().ToString(DATETIME_FORMAT)}){Environment.NewLine}" +
-                           $"Version:    {System.Reflection.Assembly.GetExecutingAssembly().GetName().Version}{Environment.NewLine}" +
+                           $"Version:    {APP_VERSION}{Environment.NewLine}" +
                            $"Command:    {string.Join(" ", Environment.GetCommandLineArgs())}{Environment.NewLine}" +
                            $"{Environment.NewLine}Exception:{Environment.NewLine}" +
                            $"{ex.ToString().Trim()}" +
@@ -1343,7 +1344,7 @@ namespace pingt
     private static void PrintVersionInfoAndExit()
     {
 
-      WriteLine($"v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version}");
+      WriteLine($"v{APP_VERSION}");
 
       Environment.Exit(0);
 
