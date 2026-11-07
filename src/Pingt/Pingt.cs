@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Management;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -15,7 +15,7 @@ using Microsoft.Win32;
 
 namespace pingt
 {
-  internal static class pingt
+  internal static partial class pingt
   {
 
     private const string APP_NAME = "Pingt";
@@ -1806,16 +1806,34 @@ namespace pingt
 
       try
       {
-        string objQuery = $"SELECT ParentProcessId FROM Win32_Process WHERE ProcessId = {intPid}";
+        IntPtr intSnapshotHandle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
 
-        using (ManagementObjectSearcher objSearcher = new ManagementObjectSearcher(objQuery))
+        if (intSnapshotHandle == INVALID_HANDLE_VALUE)
         {
-          foreach (ManagementObject obj in objSearcher.Get())
-          {
-            int intParentId = Convert.ToInt32(obj["ParentProcessId"]);
+          return null;
+        }
 
-            return Process.GetProcessById(intParentId);
+        try
+        {
+          PROCESSENTRY32W objProcessEntry = new PROCESSENTRY32W();
+          objProcessEntry.dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32W>();
+
+          bool blnHasEntry = Process32FirstW(intSnapshotHandle, ref objProcessEntry);
+          while (blnHasEntry)
+          {
+            if (objProcessEntry.th32ProcessID == (uint)intPid)
+            {
+              int intParentId = (int)objProcessEntry.th32ParentProcessID;
+
+              return Process.GetProcessById(intParentId);
+            }
+
+            blnHasEntry = Process32NextW(intSnapshotHandle, ref objProcessEntry);
           }
+        }
+        finally
+        {
+          CloseHandle(intSnapshotHandle);
         }
 
       }
@@ -1850,6 +1868,39 @@ namespace pingt
       }
 
     }
+
+    private const uint TH32CS_SNAPPROCESS = 0x00000002;
+    private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct PROCESSENTRY32W
+    {
+      public uint dwSize;
+      public uint cntUsage;
+      public uint th32ProcessID;
+      public UIntPtr th32DefaultHeapID;
+      public uint th32ModuleID;
+      public uint cntThreads;
+      public uint th32ParentProcessID;
+      public int pcPriClassBase;
+      public uint dwFlags;
+      public fixed ushort szExeFile[260];
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool Process32FirstW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool Process32NextW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(IntPtr hObject);
 
     #endregion
 

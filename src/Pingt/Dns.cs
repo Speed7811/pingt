@@ -15,7 +15,7 @@ namespace pingt
 
   }
 
-  internal class Dns
+  internal partial class Dns
   {
 
     public static IPHostEntry GetHostEntry(string strHostName, bool blnForceIPv6)
@@ -81,7 +81,7 @@ namespace pingt
             {
 
               sockaddr_in6 objIPv6 = Marshal.PtrToStructure<sockaddr_in6>(objAddrInfo.ai_addr);
-              System.Net.IPAddress objIPv6Address = new System.Net.IPAddress(objIPv6.sin6_addr);
+              System.Net.IPAddress objIPv6Address = new System.Net.IPAddress(objIPv6.GetAddressBytes());
               objAddressList.Add(objIPv6Address);
 
             }
@@ -123,24 +123,32 @@ namespace pingt
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct sockaddr_in
+    private unsafe struct sockaddr_in
     {
       public short sin_family;
       public ushort sin_port;
       public int sin_addr; // IPv4-Address (32 Bit)
-      [MarshalAs(UnmanagedType.ByValArray, SizeConst = 8)]
-      public byte[] sin_zero;
+      public fixed byte sin_zero[8];
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct sockaddr_in6
+    private unsafe struct sockaddr_in6
     {
       public short sin6_family;
       public ushort sin6_port;
       public uint sin6_flowinfo;
-      [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)]
-      public byte[] sin6_addr; // IPv6-Address (128 Bit)
+      public fixed byte sin6_addr[16]; // IPv6-Address (128 Bit)
       public uint sin6_scope_id;
+
+      public byte[] GetAddressBytes()
+      {
+        byte[] objAddressBytes = new byte[16];
+        for (int intIndex = 0; intIndex <= objAddressBytes.Length - 1; intIndex++)
+        {
+          objAddressBytes[intIndex] = sin6_addr[intIndex];
+        }
+        return objAddressBytes;
+      }
     }
 
     private const int AF_INET = 2;        // IPv4
@@ -149,11 +157,11 @@ namespace pingt
     private const int AI_ALL = 0x100;     // IPv4 + IPv6
     private const int AI_CANONNAME = 0x2; // Canonical name
 
-    [DllImport("ws2_32.dll", EntryPoint = "GetAddrInfoW", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern int getaddrinfo(string nodeName, string serviceName, ref addrinfo hints, ref IntPtr result);
+    [LibraryImport("ws2_32.dll", EntryPoint = "GetAddrInfoW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    private static partial int getaddrinfo(string nodeName, string serviceName, ref addrinfo hints, ref IntPtr result);
 
-    [DllImport("ws2_32.dll", SetLastError = true)]
-    private static extern void freeaddrinfo(IntPtr ptr);
+    [LibraryImport("ws2_32.dll", SetLastError = true)]
+    private static partial void freeaddrinfo(IntPtr ptr);
 
   }
 }
