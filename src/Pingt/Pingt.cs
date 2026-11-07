@@ -895,52 +895,29 @@ namespace pingt
                   if (Regex.IsMatch(strEndPart, strPatternEndPart))
                   {
 
+                    // Partial end part: replaces the last blocks of the start address.
+                    // The first block of the end part only replaces the given digits, every further block is complete.
+                    //
+                    //   Input               Start blocks    Mask            End blocks      End address
+                    //   FE80::FFFD..FF      FFFD            00FF            FFFF            FE80::FFFF
+                    //   FE80::1:FFFE..2:1   0001 : FFFE     000F : FFFF     0002 : 0001     FE80::2:1
+                    //
+                    // Per block: end = (start AND NOT mask) OR given, the mask has 4 bits per given digit.
                     string[] objBlocks = strEndPart.Split(':');
+                    byte[] objEndBytes = (byte[])objStartBytes.Clone();
+                    int intFirstBlockIndex = 8 - objBlocks.Length;
+
                     for (int intIndex = 0; intIndex <= objBlocks.Length - 1; intIndex++)
                     {
-                      objBlocks[intIndex] = objBlocks[intIndex].PadLeft(4, '0'); // Pads with leading zeros to 4 characters
-                    }
+                      int intBlockIndex = intFirstBlockIndex + intIndex;
+                      int intStartValue = (objEndBytes[intBlockIndex * 2] << 8) | objEndBytes[intBlockIndex * 2 + 1];
+                      int intGivenValue = Convert.ToInt32(objBlocks[intIndex], 16);
+                      int intGivenDigits = intIndex == 0 ? objBlocks[intIndex].Length : 4;
+                      int intGivenMask = (1 << (4 * intGivenDigits)) - 1; // 1 digit -> 000F, 2 digits -> 00FF, complete block -> FFFF
+                      int intBlockValue = (intStartValue & ~intGivenMask) | intGivenValue;
 
-                    string strNormalizedEndPart = string.Join(":", objBlocks);
-
-
-                    MatchCollection objMatches = Regex.Matches(strNormalizedEndPart, "[0-9A-Fa-f]");
-                    byte[] objEndBytes = (byte[])objStartBytes.Clone();
-
-                    // Convert hex characters into nibbles
-                    List<byte> objNibbles = new List<byte>();
-                    for (int intIndex = objMatches.Count - 1; intIndex >= 0; intIndex--)
-                    {
-                      objNibbles.Add(Convert.ToByte(objMatches[intIndex].Value, 16));
-                    }
-
-                    // Start from the end of the byte array
-                    int intByteIndex = objEndBytes.Length - 1;
-                    int intNibbleIndex = 0;
-
-                    while (intByteIndex >= 0 && intNibbleIndex < objNibbles.Count)
-                    {
-
-                      byte objByte = objEndBytes[intByteIndex];
-
-                      // Replace the lower nibble
-                      if (intNibbleIndex < objNibbles.Count)
-                      {
-                        objByte = (byte)((objByte & 0xF0) | objNibbles[intNibbleIndex]);
-                        intNibbleIndex += 1;
-                      }
-
-                      // Replace the upper nibble
-                      if (intNibbleIndex < objNibbles.Count)
-                      {
-                        objByte = (byte)((objByte & 0xF) | (objNibbles[intNibbleIndex] << 4));
-                        intNibbleIndex += 1;
-                      }
-
-                      objEndBytes[intByteIndex] = objByte;
-
-                      intByteIndex -= 1;
-
+                      objEndBytes[intBlockIndex * 2] = (byte)(intBlockValue >> 8);
+                      objEndBytes[intBlockIndex * 2 + 1] = (byte)(intBlockValue & 0xFF);
                     }
 
                     objHosts.AddRange(GenerateIPRange(objStartBytes, objEndBytes, MAX_PARALLEL_PING_HOSTS));
