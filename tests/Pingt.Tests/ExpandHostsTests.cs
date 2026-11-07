@@ -33,6 +33,9 @@ namespace Pingt.Tests
     [InlineData("192.168.1.3..1", "192.168.1.1", "192.168.1.2", "192.168.1.3")]
     [InlineData("192.168.1.250..192.168.1.252", "192.168.1.250", "192.168.1.251", "192.168.1.252")]
     [InlineData("10.0.0.255..1.1", "10.0.0.255", "10.0.1.0", "10.0.1.1")]
+    [InlineData("192.168.1.250..255", "192.168.1.250", "192.168.1.251", "192.168.1.252", "192.168.1.253", "192.168.1.254", "192.168.1.255")]
+    [InlineData("192.168.1.8..010", "192.168.1.8", "192.168.1.9", "192.168.1.10")]
+    [InlineData("192.168.1.253..0255", "192.168.1.253", "192.168.1.254", "192.168.1.255")]
     public void ExpandsIPv4Ranges(string strPattern, params string[] objExpected)
     {
       Assert.Equal(objExpected, Program.ExpandHosts(strPattern));
@@ -81,9 +84,12 @@ namespace Pingt.Tests
       Assert.Equal(objExpected, Program.ExpandHosts(strPattern));
     }
 
-    [Theory(Skip = "Known bug: invalid IPv4 end part crashes instead of reporting the pattern (TODO: Absturz bei ungültigem IPv4-Endteil)")]
+    [Theory]
     [InlineData("1.2.3.4..999")]
+    [InlineData("1.2.3.4..256")]
+    [InlineData("1.2.3.4..3.256")]
     [InlineData("1.2.3.4..1.2.3.4.5")]
+    [InlineData("1.2.3.4..1000")]
     public void RejectsInvalidIPv4EndParts(string strPattern)
     {
       clsParameterException objException = Assert.Throws<clsParameterException>(() => Program.ExpandHosts(strPattern));

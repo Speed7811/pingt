@@ -862,7 +862,7 @@ namespace pingt
               case AddressFamily.InterNetwork:
                 {
 
-                  string strPatternEndPart = @"^(\d+)(\.\d+)*$";
+                  string strPatternEndPart = @"^(\d+)(\.\d+){0,3}$";
                   Match objMatchEndPart = Regex.Match(strEndPart, strPatternEndPart);
 
                   if (Regex.IsMatch(strEndPart, strPatternEndPart))
@@ -873,7 +873,12 @@ namespace pingt
 
                     for (int intIndex = objMatches.Count - 1; intIndex >= 0; intIndex--)
                     {
-                      objEndBytes[objEndBytes.Length - objMatches.Count + intIndex] = Convert.ToByte(objMatches[intIndex].Value);
+                      if (!byte.TryParse(objMatches[intIndex].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out byte bytValue))
+                      {
+                        throw new clsParameterException(RANGE_PATTERN_INVALID);
+                      }
+
+                      objEndBytes[objEndBytes.Length - objMatches.Count + intIndex] = bytValue;
                     }
 
                     objHosts.AddRange(GenerateIPRange(objStartBytes, objEndBytes, MAX_PARALLEL_PING_HOSTS));
