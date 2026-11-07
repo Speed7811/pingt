@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, win-arm64]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: dotnet publish src/Pingt/Pingt.csproj -c Release -r ${{ matrix.rid }} -o publish/${{ matrix.rid }}
+
+      - name: Checksum and version
+        shell: pwsh
+        run: |
+          $exe = Get-Item "publish/${{ matrix.rid }}/pingt.exe"
+          $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  pingt.exe" | Set-Content -NoNewline "publish/${{ matrix.rid }}/pingt.exe.sha256"
+          "Size: {0:N0} bytes" -f $exe.Length
+          "SHA256: $hash"
+          "FileVersion: $($exe.VersionInfo.FileVersion)"
+          "ProductName: $($exe.VersionInfo.ProductName)"
+
+      - name: Smoke test
+        if: matrix.rid == 'win-x64'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $exe = "publish/win-x64/pingt.exe"
+          & $exe -v
+          & $exe -h
+          & $exe -n 3 127.0.0.1
+          & $exe -n 2 localhost
+          & $exe -n 2 -4 localhost
+          & $exe -n 2 -6 localhost
+          & $exe -n 2 -a 127.0.0.1
+          & $exe -n 2 -l 100 -i 64 -w 500 127.0.0.1
+          & $exe -d -n 1 127.0.0.1..2
+          & $exe -n 2 -o "$env:RUNNER_TEMP/pingt.log" ::1
+          Get-Content "$env:RUNNER_TEMP/pingt.log"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pingt-${{ matrix.rid }}
+          path: |
+            publish/${{ matrix.rid }}/pingt.exe
+            publish/${{ matrix.rid }}/pingt.exe.sha256
+          if-no-files-found: error
