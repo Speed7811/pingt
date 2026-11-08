@@ -1278,9 +1278,9 @@ namespace Pingt
             WriteLine($"                       FE80::FFFD{CountDelimiter}2   -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
             WriteLine();
             WriteLine("Keys:");
-            WriteWithColor("    Control-Break     ", ColorInfo);
+            WriteWithColor("    Ctrl+Break       ", ColorInfo);
             WriteLine("Shows statistics and continue.");
-            WriteWithColor("    Control-C         ", ColorInfo);
+            WriteWithColor("    Ctrl+C           ", ColorInfo);
             WriteLine("Stops pinging.");
 
             Environment.Exit(0);
