@@ -91,6 +91,10 @@ namespace Pingt.Tests
         [InlineData("192.168.1.1..abc", RangePatternInvalid)]
         [InlineData("abc..def", RangePatternInvalid)]
         [InlineData("192.168.1.1+x", CountPatternInvalid)]
+        [InlineData("server٠١..٠٣", RangePatternInvalid)]
+        [InlineData("web०१+2", CountPatternInvalid)]
+        [InlineData("192.168.1.1+٣", CountPatternInvalid)]
+        [InlineData("1.2.3.4..٥", RangePatternInvalid)]
         public void RejectsInvalidPatterns(string pattern, string message)
         {
             ParameterException exception = Assert.Throws<ParameterException>(() => Program.ExpandHosts(pattern));

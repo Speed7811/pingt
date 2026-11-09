@@ -793,12 +793,12 @@ namespace Pingt
                         {
                             case AddressFamily.InterNetwork:
                                 {
-                                    string patternEndPart = @"^(\d+)(\.\d+){0,3}$";
+                                    string patternEndPart = @"^([0-9]+)(\.[0-9]+){0,3}$";
                                     Match matchEndPart = Regex.Match(endPart, patternEndPart);
 
                                     if (Regex.IsMatch(endPart, patternEndPart))
                                     {
-                                        MatchCollection matches = Regex.Matches(endPart, @"\d+");
+                                        MatchCollection matches = Regex.Matches(endPart, @"[0-9]+");
                                         var endBytes = (byte[])startBytes.Clone();
 
                                         for (int index = matches.Count - 1; index >= 0; index--)
@@ -869,7 +869,7 @@ namespace Pingt
                 {
                     // Hostname
 
-                    string pattern = @"^(.*?)(\d+)\.\.(\d+)$";
+                    string pattern = @"^(.*?)([0-9]+)\.\.([0-9]+)$";
                     Match match = Regex.Match(rangePattern, pattern);
 
                     if (match.Success)
@@ -916,7 +916,7 @@ namespace Pingt
                 {
                     // IP
 
-                    string pattern = @"^\d+$";
+                    string pattern = @"^[0-9]+$";
 
                     Match match = Regex.Match(endPart, pattern);
                     if (match.Success)
@@ -940,7 +940,7 @@ namespace Pingt
                 {
                     // Hostname
 
-                    string pattern = @"^(.*?)(\d+)\+(\d+)$";
+                    string pattern = @"^(.*?)([0-9]+)\+([0-9]+)$";
                     Match match = Regex.Match(rangePattern, pattern);
 
                     if (match.Success)
