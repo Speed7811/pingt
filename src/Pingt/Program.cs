@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -874,11 +875,12 @@ namespace Pingt
                     if (match.Success)
                     {
                         string prefix = match.Groups[1].Value;
-                        int startNum = int.Parse(match.Groups[2].Value);
-                        int endNum = int.Parse(match.Groups[3].Value);
+                        // BigInteger has no upper limit, so even numbers with hundreds of digits are reported as too large instead of overflowing.
+                        BigInteger startNum = BigInteger.Parse(match.Groups[2].Value);
+                        BigInteger endNum = BigInteger.Parse(match.Groups[3].Value);
                         int width = Math.Max(match.Groups[2].Value.Length, match.Groups[3].Value.Length);
 
-                        int count = Math.Abs(endNum - startNum) + 1;
+                        BigInteger count = BigInteger.Abs(endNum - startNum) + 1;
 
                         if (count > MaxParallelPingHosts)
                         {
@@ -892,7 +894,7 @@ namespace Pingt
                             step = -1;
                         }
 
-                        for (int index = startNum; step > 0 ? index <= endNum : index >= endNum; index += step)
+                        for (BigInteger index = startNum; step > 0 ? index <= endNum : index >= endNum; index += step)
                         {
                             hosts.Add($"{prefix}{index.ToString().PadLeft(width, '0')}");
                         }
@@ -919,14 +921,15 @@ namespace Pingt
                     Match match = Regex.Match(endPart, pattern);
                     if (match.Success)
                     {
-                        int count = Convert.ToInt32(match.Value);
+                        // BigInteger has no upper limit, so even numbers with hundreds of digits are reported as too large instead of overflowing.
+                        BigInteger count = BigInteger.Parse(match.Value);
 
                         if (count + 1 > MaxParallelPingHosts)
                         {
                             throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
                         }
 
-                        hosts.AddRange(GenerateIPRange(startIP.GetAddressBytes(), count));
+                        hosts.AddRange(GenerateIPRange(startIP.GetAddressBytes(), (int)count));
                     }
                     else
                     {
@@ -943,8 +946,9 @@ namespace Pingt
                     if (match.Success)
                     {
                         string prefix = match.Groups[1].Value;
-                        int startNum = int.Parse(match.Groups[2].Value);
-                        int count = int.Parse(match.Groups[3].Value);
+                        // BigInteger has no upper limit, so even numbers with hundreds of digits are reported as too large instead of overflowing.
+                        BigInteger startNum = BigInteger.Parse(match.Groups[2].Value);
+                        BigInteger count = BigInteger.Parse(match.Groups[3].Value);
                         int width = match.Groups[2].Value.Length;
 
                         if (count + 1 > MaxParallelPingHosts)
@@ -952,7 +956,7 @@ namespace Pingt
                             throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
                         }
 
-                        for (int index = startNum; index <= startNum + count; index++)
+                        for (BigInteger index = startNum; index <= startNum + count; index++)
                         {
                             hosts.Add($"{prefix}{index.ToString().PadLeft(width, '0')}");
                         }

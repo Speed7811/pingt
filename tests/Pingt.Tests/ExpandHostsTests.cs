@@ -43,6 +43,9 @@ namespace Pingt.Tests
         [InlineData("host3..1", "host3", "host2", "host1")]
         [InlineData("web01+2", "web01", "web02", "web03")]
         [InlineData("server9+2", "server9", "server10", "server11")]
+        [InlineData("host2147483646..2147483647", "host2147483646", "host2147483647")]
+        [InlineData("web2147483647+1", "web2147483647", "web2147483648")]
+        [InlineData("host99999999999999999999..99999999999999999998", "host99999999999999999999", "host99999999999999999998")]
         public void ExpandsHostnames(string pattern, params string[] expected)
         {
             Assert.Equal(expected, Program.ExpandHosts(pattern));
@@ -78,6 +81,12 @@ namespace Pingt.Tests
         [InlineData("192.168.1.1+10", CountTooLarge)]
         [InlineData("host01..11", RangeTooLarge)]
         [InlineData("192.168.1.1..11", RangeTooLarge)]
+        [InlineData("192.168.1.1+99999999999", CountTooLarge)]
+        [InlineData("192.168.1.1+99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999", CountTooLarge)]
+        [InlineData("web01+99999999999", CountTooLarge)]
+        [InlineData("web01+2147483647", CountTooLarge)]
+        [InlineData("host1..99999999999", RangeTooLarge)]
+        [InlineData("host0..2147483647", RangeTooLarge)]
         [InlineData("FE80::FFFD..XYZ", RangePatternInvalid)]
         [InlineData("192.168.1.1..abc", RangePatternInvalid)]
         [InlineData("abc..def", RangePatternInvalid)]
