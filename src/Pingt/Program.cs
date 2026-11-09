@@ -878,7 +878,7 @@ namespace Pingt
                         int endNum = int.Parse(match.Groups[3].Value);
                         int width = Math.Max(match.Groups[2].Value.Length, match.Groups[3].Value.Length);
 
-                        int count = Math.Abs(endNum - startNum);
+                        int count = Math.Abs(endNum - startNum) + 1;
 
                         if (count > MaxParallelPingHosts)
                         {
@@ -921,7 +921,7 @@ namespace Pingt
                     {
                         int count = Convert.ToInt32(match.Value);
 
-                        if (count > MaxParallelPingHosts)
+                        if (count + 1 > MaxParallelPingHosts)
                         {
                             throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
                         }
@@ -947,7 +947,7 @@ namespace Pingt
                         int count = int.Parse(match.Groups[3].Value);
                         int width = match.Groups[2].Value.Length;
 
-                        if (count > MaxParallelPingHosts)
+                        if (count + 1 > MaxParallelPingHosts)
                         {
                             throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
                         }
@@ -1006,7 +1006,7 @@ namespace Pingt
             var result = new List<string>();
             var current = (byte[])startBytes.Clone();
 
-            for (int index = 0; index <= count - 1; index++)
+            for (int index = 0; index <= count; index++)
             {
                 result.Add(new System.Net.IPAddress(current).ToString());
 

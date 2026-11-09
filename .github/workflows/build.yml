@@ -62,6 +62,11 @@ jobs:
           & $exe -n 2 -a 127.0.0.1
           & $exe -n 2 -l 100 -i 64 -w 500 127.0.0.1
           & $exe -d -n 1 127.0.0.1..2
+          & $exe -d -n 1 127.0.0.1+2
+          $countLimit = & $exe 127.0.0.1+10 | Out-String
+          if ($countLimit -notmatch 'Count is too large') { throw "127.0.0.1+10 was not rejected: $countLimit" }
+          $rangeLimit = & $exe 127.0.0.1..11 | Out-String
+          if ($rangeLimit -notmatch 'Range is too large') { throw "127.0.0.1..11 was not rejected: $rangeLimit" }
           & $exe -n 2 -o "$env:RUNNER_TEMP/pingt.log" ::1
           Get-Content "$env:RUNNER_TEMP/pingt.log"
 

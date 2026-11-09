@@ -49,6 +49,17 @@ namespace Pingt.Tests
         }
 
         [Theory]
+        [InlineData("web01+9")]
+        [InlineData("host01..10")]
+        [InlineData("192.168.1.1+9")]
+        [InlineData("192.168.1.1..10")]
+        [InlineData("FE80::1+9")]
+        public void AllowsUpToTenHosts(string pattern)
+        {
+            Assert.Equal(10, Program.ExpandHosts(pattern).Count);
+        }
+
+        [Theory]
         [InlineData("server01")]
         [InlineData("192.168.1.1")]
         [InlineData("fe80::1")]
@@ -63,6 +74,10 @@ namespace Pingt.Tests
         [InlineData("192.168.1.1..192.168.2.1", RangeTooLarge)]
         [InlineData("host01..20", RangeTooLarge)]
         [InlineData("web01+11", CountTooLarge)]
+        [InlineData("web01+10", CountTooLarge)]
+        [InlineData("192.168.1.1+10", CountTooLarge)]
+        [InlineData("host01..11", RangeTooLarge)]
+        [InlineData("192.168.1.1..11", RangeTooLarge)]
         [InlineData("FE80::FFFD..XYZ", RangePatternInvalid)]
         [InlineData("192.168.1.1..abc", RangePatternInvalid)]
         [InlineData("abc..def", RangePatternInvalid)]
@@ -73,9 +88,11 @@ namespace Pingt.Tests
             Assert.Equal(message, exception.Message);
         }
 
-        [Theory(Skip = "Known bug: +count with IP addresses stops one address early (TODO: Bug bei +anzahl mit IP-Adressen)")]
+        [Theory]
         [InlineData("192.168.1.10+2", "192.168.1.10", "192.168.1.11", "192.168.1.12")]
         [InlineData("FE80::FFFD+2", "fe80::fffd", "fe80::fffe", "fe80::ffff")]
+        [InlineData("255.255.255.254+2", "255.255.255.254", "255.255.255.255")]
+        [InlineData("192.168.1.1+0", "192.168.1.1")]
         public void ExpandsIPCounts(string pattern, params string[] expected)
         {
             Assert.Equal(expected, Program.ExpandHosts(pattern));
