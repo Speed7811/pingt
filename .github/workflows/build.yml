@@ -59,7 +59,15 @@ jobs:
           & $exe -n 2 localhost
           & $exe -n 2 -4 localhost
           & $exe -n 2 -6 localhost
-          & $exe -n 2 -a 127.0.0.1
+          $resolved = & $exe -n 2 -a 127.0.0.1 | Out-String
+          $resolved
+          if ($resolved -notmatch '\[127\.0\.0\.1\]') { throw "-a 127.0.0.1 pinged another address: $resolved" }
+          $unknown = & $exe -n 1 -a unknown-host.invalid. | Out-String
+          if ($unknown -notmatch 'could not find host') { throw "-a with an unknown host did not fail cleanly: $unknown" }
+          $ipv6WithForceIPv4 = & $exe -n 1 -4 ::1 | Out-String
+          if ($ipv6WithForceIPv4 -notmatch 'could not find host') { throw "-4 ::1 was not rejected: $ipv6WithForceIPv4" }
+          $ipv4WithForceIPv6 = & $exe -n 1 -6 127.0.0.1 | Out-String
+          if ($ipv4WithForceIPv6 -notmatch 'could not find host') { throw "-6 127.0.0.1 was not rejected: $ipv4WithForceIPv6" }
           & $exe -n 2 -l 100 -i 64 -w 500 127.0.0.1
           & $exe -d -n 1 127.0.0.1..2
           & $exe -d -n 1 127.0.0.1+2

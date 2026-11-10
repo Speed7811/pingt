@@ -90,6 +90,20 @@ namespace Pingt
             }
         }
 
+        public static bool TryGetHostName(System.Net.IPAddress address, out string hostName)
+        {
+            try
+            {
+                hostName = System.Net.Dns.GetHostEntry(address).HostName;
+                return true;
+            }
+            catch (Exception ex) when (ex is SocketException or ArgumentException)
+            {
+                hostName = null;
+                return false;
+            }
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct AddrInfo
         {

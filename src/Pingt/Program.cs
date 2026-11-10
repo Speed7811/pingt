@@ -210,10 +210,8 @@ namespace Pingt
                     System.Net.IPAddress destinationIP = null;
                     bool hostNameResolved = false;
 
-                    if (!System.Net.IPAddress.TryParse(destination, out destinationIP) ||
-                                          args.IsSet(ArgumentType.ResolveHostName) ||
-                                          (args.IsSet(ArgumentType.ForceIPv4) && destinationIP.AddressFamily != AddressFamily.InterNetwork) ||
-                                          (args.IsSet(ArgumentType.ForceIPv6) && destinationIP.AddressFamily != AddressFamily.InterNetworkV6))
+                    // Host name: resolve it to an IP address (with -4 or -6 only an address of this family).
+                    if (!System.Net.IPAddress.TryParse(destination, out destinationIP))
                     {
                         try
                         {
@@ -238,12 +236,23 @@ namespace Pingt
                         }
                         catch (Exception)
                         {
-                            if (!args.IsSet(ArgumentType.ResolveHostName))
-                            {
-                                PrintParameterInfoAndExit($"Pingt request could not find host \"{destination}\". Please check the name and try again.");
-                                return;
-                            }
+                            PrintParameterInfoAndExit($"Pingt request could not find host \"{destination}\". Please check the name and try again.");
+                            return;
                         }
+                    }
+                    // IP address of the other family, e.g. "-4 2001:db8::1": like ping, it is neither a valid address nor a host name.
+                    else if ((args.IsSet(ArgumentType.ForceIPv4) && destinationIP.AddressFamily != AddressFamily.InterNetwork) ||
+                             (args.IsSet(ArgumentType.ForceIPv6) && destinationIP.AddressFamily != AddressFamily.InterNetworkV6))
+                    {
+                        PrintParameterInfoAndExit($"Pingt request could not find host \"{destination}\". Please check the name and try again.");
+                        return;
+                    }
+                    // -a with an IP address: only look up the host name for the output, the given IP address is pinged unchanged (like ping -a).
+                    // Without a host name for the address, it is pinged without a name.
+                    else if (args.IsSet(ArgumentType.ResolveHostName) && HostResolver.TryGetHostName(destinationIP, out string hostName))
+                    {
+                        destination = hostName;
+                        hostNameResolved = true;
                     }
 
                     // Ping
