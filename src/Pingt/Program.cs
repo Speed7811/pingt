@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -23,8 +24,7 @@ namespace Pingt
 
         private const int MaxParallelPingHosts = 10;
 
-        private const string TimeFormat = "HH:mm:ss.fff";
-        private const string DateTimeFormat = "dd.MM.yyyy HH:mm:ss.fff";
+        private const string CrashReportDateTimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
 
         private const ConsoleColor ColorInfo = ConsoleColor.White;
         private const ConsoleColor ColorOk = ConsoleColor.Green;
@@ -380,7 +380,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, string.Format(Strings.StatusFailed, Strings.StatusGeneralFailure))}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, string.Format(Strings.StatusFailed, Strings.StatusGeneralFailure))}", consoleColor);
                                             }
                                             else
                                             {
@@ -411,7 +411,7 @@ namespace Pingt
                                                 roundTripTimeSum += pingReply.RoundtripTime;
 
                                                 var result = new StringBuilder();
-                                                result.Append($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
+                                                result.Append($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
 
                                                 if (pingReply.RoundtripTime < 1)
                                                 {
@@ -440,7 +440,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusFailedText(pingReply.Status))}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusFailedText(pingReply.Status))}", consoleColor);
                                             }
                                         }
                                         break;
@@ -1160,6 +1160,21 @@ namespace Pingt
             }
         }
 
+        internal static string GetDateTimePattern(bool withDate)
+        {
+            DateTimeFormatInfo dateTimeFormat = CultureInfo.CurrentCulture.DateTimeFormat;
+            string timePattern = new Regex("s+").Replace(dateTimeFormat.LongTimePattern, "$0.fff", 1);
+
+            if (withDate)
+            {
+                return $"{dateTimeFormat.ShortDatePattern} {timePattern}";
+            }
+            else
+            {
+                return timePattern;
+            }
+        }
+
         internal static string GetDurationText(TimeSpan duration)
         {
             return GetDurationText(duration, true);
@@ -1191,7 +1206,7 @@ namespace Pingt
             WriteToEventLog($"Application: {AppName}.exe{Environment.NewLine}" +
                             $"Version: {s_appVersion}{Environment.NewLine}" +
                             $"Command: {string.Join(" ", Environment.GetCommandLineArgs())}{Environment.NewLine}" +
-                            $"Date/Time: {now.ToString(DateTimeFormat)} (UTC: {now.ToUniversalTime().ToString(DateTimeFormat)}){Environment.NewLine}" +
+                            $"Date/Time: {now.ToString(CrashReportDateTimeFormat, CultureInfo.InvariantCulture)} (UTC: {now.ToUniversalTime().ToString(CrashReportDateTimeFormat, CultureInfo.InvariantCulture)}){Environment.NewLine}" +
                             $"{Environment.NewLine}Exception:{Environment.NewLine}" +
                             $"{ex.ToString().Trim()}");
 
@@ -1199,7 +1214,7 @@ namespace Pingt
             {
                 WriteLineWithColor($"{Environment.NewLine}Oooopppssss... FATAL EXCEPTION OCCURED! Please mail the following information to support@speed-soft.de!{Environment.NewLine}" +
                                    $"{Environment.NewLine}-------------------------------------------------------------------------------------------------------{Environment.NewLine}" +
-                                   $"Date/Time:  {now.ToString(DateTimeFormat)} (UTC: {now.ToUniversalTime().ToString(DateTimeFormat)}){Environment.NewLine}" +
+                                   $"Date/Time:  {now.ToString(CrashReportDateTimeFormat, CultureInfo.InvariantCulture)} (UTC: {now.ToUniversalTime().ToString(CrashReportDateTimeFormat, CultureInfo.InvariantCulture)}){Environment.NewLine}" +
                                    $"Version:    {s_appVersion}{Environment.NewLine}" +
                                    $"Command:    {string.Join(" ", Environment.GetCommandLineArgs())}{Environment.NewLine}" +
                                    $"{Environment.NewLine}Exception:{Environment.NewLine}" +
@@ -1328,11 +1343,7 @@ namespace Pingt
                 {
                     DateTime pingEndTime = DateTime.UtcNow;
 
-                    string dateTimeFormat = TimeFormat;
-                    if (pingEndTime.Date != pingStartTime.Date)
-                    {
-                        dateTimeFormat = DateTimeFormat;
-                    }
+                    string dateTimeFormat = GetDateTimePattern(pingEndTime.Date != pingStartTime.Date);
 
                     var consoleGridRanges = new ConsoleGrid(new[] {
             new ConsoleGrid.Column(Strings.ColumnRange, ConsoleGrid.TextAlignment.Right),
