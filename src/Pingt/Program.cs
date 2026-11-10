@@ -1071,7 +1071,7 @@ namespace Pingt
             return string.Empty;
         }
 
-        private static string GetPercentageLossText(long countSend, long countLost)
+        internal static string GetPercentageLossText(long countSend, long countLost)
         {
             double percentageLoss = Math.Round((double)(countLost * 100) / countSend, 2, MidpointRounding.AwayFromZero);
 
@@ -1085,12 +1085,18 @@ namespace Pingt
             {
                 if (countLost > 0)
                 {
+                    percentageLoss = 0.01;
                     format = "<{0:0.00}%";
                 }
                 else
                 {
                     format = "{0:0.##}%";
                 }
+            }
+            else if (percentageLoss == 100 && countLost < countSend)
+            {
+                percentageLoss = 99.99;
+                format = ">{0:0.00}%";
             }
             else
             {
