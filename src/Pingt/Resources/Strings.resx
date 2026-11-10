@@ -22,7 +22,7 @@
     <value>The valid range is between {0} and {1}.</value>
   </data>
   <data name="ArgInvalidTargetName" xml:space="preserve">
-    <value>Invalid target_name. {0}</value>
+    <value>Invalid target name. {0}</value>
   </data>
   <data name="ArgUnspecifiedFileName" xml:space="preserve">
     <value>File name must be specified.</value>
@@ -31,7 +31,7 @@
     <value>Option '{0}' is specified more than once.</value>
   </data>
   <data name="ArgOptionTargetNameSpecifiedSeveralTimes" xml:space="preserve">
-    <value>Option 'target_name' ({0}) is specified more than once.</value>
+    <value>The target name ({0}) is specified more than once.</value>
   </data>
   <data name="ArgTargetNameMissing" xml:space="preserve">
     <value>IP address or host name must be specified.</value>
@@ -46,7 +46,7 @@
     <value>Error: {0}</value>
   </data>
   <data name="ArgOutputFileLooksLikeOption" xml:space="preserve">
-    <value>Warning: The file name option '{0}' looks like a flag.</value>
+    <value>Warning: The file name '{0}' looks like an option.</value>
   </data>
   <data name="HostNotFound" xml:space="preserve">
     <value>Pingt request could not find host "{0}". Please check the name and try again.</value>
@@ -67,7 +67,7 @@
     <value>Pinging {0} [{1}] with {2} bytes of data:</value>
   </data>
   <data name="PingingWithoutHostName" xml:space="preserve">
-    <value>Pinging {0} with {1} bytes of data</value>
+    <value>Pinging {0} with {1} bytes of data:</value>
   </data>
   <data name="ReplyFrom" xml:space="preserve">
     <value>Reply from {0}: seq={1} bytes={2}</value>
@@ -85,7 +85,7 @@
     <value>No reply from {0}: seq={1} - {2}</value>
   </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
-    <value>Failed. General failure.</value>
+    <value>General failure</value>
   </data>
   <data name="StatusFailed" xml:space="preserve">
     <value>Failed ({0})</value>
@@ -163,7 +163,7 @@
     <value>Ping statistics for {0}:</value>
   </data>
   <data name="ColumnSent" xml:space="preserve">
-    <value>Send</value>
+    <value>Sent</value>
   </data>
   <data name="ColumnReceived" xml:space="preserve">
     <value>Received</value>
@@ -235,7 +235,7 @@
     <value>Number of echo requests to send.</value>
   </data>
   <data name="HelpOutputFile" xml:space="preserve">
-    <value>Writes the output to a file. ATTENTION: An existing file will be overwritten without prompting.</value>
+    <value>Write the output to a file. Caution: An existing file is overwritten without prompting.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
     <value>Timeout in milliseconds to wait for each reply.</value>
@@ -256,10 +256,10 @@
     <value>Target name modifiers (optional, choose one, max. {0} hosts):</value>
   </data>
   <data name="HelpRange" xml:space="preserve">
-    <value>Ping to multiple hosts using ranges. Examples:</value>
+    <value>Ping multiple hosts using a range. Examples:</value>
   </data>
   <data name="HelpCount" xml:space="preserve">
-    <value>Ping to multiple hosts using a count. Examples:</value>
+    <value>Ping multiple hosts using a count. Examples:</value>
   </data>
   <data name="HelpKeys" xml:space="preserve">
     <value>Keys:</value>
@@ -271,9 +271,9 @@
     <value>Ctrl+C</value>
   </data>
   <data name="HelpShowStatistics" xml:space="preserve">
-    <value>Shows statistics and continue.</value>
+    <value>Show statistics and continue.</value>
   </data>
   <data name="HelpStopPinging" xml:space="preserve">
-    <value>Stops pinging.</value>
+    <value>Stop pinging.</value>
   </data>
 </root>

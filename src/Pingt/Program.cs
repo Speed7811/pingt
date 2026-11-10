@@ -151,7 +151,7 @@ namespace Pingt
                         }
                         catch (Exception ex)
                         {
-                            PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidOptionValue, "-o") + string.Format(Strings.ArgOutputFileError, ex.Message));
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, "-o")} {string.Format(Strings.ArgOutputFileError, ex.Message)}");
                         }
 
                         WriteLineToOutputFile(string.Join(" ", Environment.GetCommandLineArgs()));
@@ -380,7 +380,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, Strings.StatusGeneralFailure)}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, string.Format(Strings.StatusFailed, Strings.StatusGeneralFailure))}", consoleColor);
                                             }
                                             else
                                             {
