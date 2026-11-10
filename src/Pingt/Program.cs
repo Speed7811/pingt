@@ -54,7 +54,6 @@ namespace Pingt
         private const string ArgResponseTimeout = "-w";
         private const string ArgForceIPv4 = "-4";
         private const string ArgForceIPv6 = "-6";
-        private const string ArgDebugMode = "-d";
         private const string ArgHelpQuestionMark = "/?";
         private const string ArgHelpH = "-h";
         private const string ArgHelpHelp = "--help";
@@ -88,8 +87,7 @@ namespace Pingt
             ResponseTimeout = 5,
             ForceIPv4 = 6,
             ForceIPv6 = 7,
-            Destination = 8,
-            DebugMode = 9
+            Destination = 8
         }
 
         private enum WaitHandleIndex : byte
@@ -109,7 +107,6 @@ namespace Pingt
         }
 
         private static StreamWriter s_outputFile;
-        private static bool s_debugMode = false;
 
         public static void Main()
         {
@@ -128,12 +125,6 @@ namespace Pingt
 
                     // Arguments
                     ArgumentCollection args = GetArgs();
-
-                    // Debug Mode (-d)
-                    if (args.IsSet(ArgumentType.DebugMode))
-                    {
-                        s_debugMode = true;
-                    }
 
                     // TTL (-i)
                     int ttl = DefaultTtl;
@@ -723,13 +714,6 @@ namespace Pingt
                         else
                         {
                             args.Add(ArgumentType.ForceIPv6);
-                        }
-                        break;
-
-                    case ArgDebugMode:
-                        if (!args.IsSet(ArgumentType.DebugMode))
-                        {
-                            args.Add(ArgumentType.DebugMode);
                         }
                         break;
 
@@ -1435,7 +1419,6 @@ namespace Pingt
         {
             Process currentProcess = Process.GetCurrentProcess();
             ParentProcessType parentProcessType = GetParentConsoleProcess(currentProcess.Id);
-            WriteDebug("ParentProcessType: " + parentProcessType.ToString());
 
             foreach (string host in hosts)
             {
@@ -1509,7 +1492,6 @@ namespace Pingt
                                 startInfo.Arguments = $"-w 0 nt -p --remain-on-exit cmd /k \"{exePath} {exeArgs.ToString()}{host}\"";
                                 startInfo.UseShellExecute = true;
                                 Process.Start(startInfo);
-                                WriteDebug("New Tab in Windows Terminal launched");
                                 break;
                             }
 
@@ -1520,7 +1502,6 @@ namespace Pingt
                                 startInfo.Arguments = $"/k \"{exePath} {exeArgs.ToString()}{host}\"";
                                 startInfo.UseShellExecute = true;
                                 Process.Start(startInfo);
-                                WriteDebug("Cmd-Instance started");
                                 break;
                             }
 
@@ -1532,7 +1513,6 @@ namespace Pingt
                                 startInfo.Arguments = $"{exeArgs.ToString()}{host}";
                                 startInfo.UseShellExecute = true;
                                 Process.Start(startInfo);
-                                WriteDebug("Pingt-Instance started");
                                 break;
                             }
                     }
@@ -1547,7 +1527,6 @@ namespace Pingt
                     startInfo.Arguments = $"{exeArgs.ToString()}{host}";
                     startInfo.UseShellExecute = true;
                     Process.Start(startInfo);
-                    WriteDebug("Pingt-Instance started (Fallback).");
                 }
             }
         }
@@ -1562,8 +1541,6 @@ namespace Pingt
             {
                 return default(ParentProcessType);
             }
-
-            WriteDebug($"Parent Process: {parent.ProcessName} (PID: {parent.Id})");
 
             parentProcesses.Add(parent);
 
@@ -1586,8 +1563,6 @@ namespace Pingt
 
                 parentProcesses.Add(nextParent);
 
-                WriteDebug($"Parent Process: {nextParent.ProcessName} (PID: {nextParent.Id})");
-
                 lastParent = nextParent;
             }
             while (true);
@@ -1597,11 +1572,8 @@ namespace Pingt
 
             foreach (Process process in parentProcesses)
             {
-                WriteDebug($"objProcess: " + process.ProcessName);
-
                 if (string.Equals(process.ProcessName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
                 {
-                    WriteDebug($"IsWindowsTerminal");
                     return ParentProcessType.IsWindowsTerminal;
                 }
                 else if (string.Equals(process.ProcessName, "cmd", StringComparison.OrdinalIgnoreCase))
@@ -1620,7 +1592,6 @@ namespace Pingt
                         if (result == ParentProcessType.IsOther)
                         {
                             result = ParentProcessType.IsCmd;
-                            WriteDebug($"IsCmd");
                         }
                     }
                 }
@@ -1629,7 +1600,6 @@ namespace Pingt
                     if (result != ParentProcessType.IsCmd)
                     {
                         result = ParentProcessType.IsExplorer;
-                        WriteDebug($"IsExplorer");
                     }
                 }
             }
@@ -1685,18 +1655,13 @@ namespace Pingt
             string productName = key.GetValue("ProductName").ToString();
             string currentBuild = key.GetValue("CurrentBuildNumber").ToString();
 
-            WriteDebug("ProductName: " + productName);
-            WriteDebug("Build: " + currentBuild);
-
             if (productName.Contains("Windows 11") || int.Parse(currentBuild) >= 22000)
             {
                 return true;
-                WriteDebug("OS is Windows 11");
             }
             else
             {
                 return false;
-                WriteDebug("OS is not Windows 11");
             }
         }
 
@@ -1736,14 +1701,6 @@ namespace Pingt
         #endregion
 
         #region Console Output / Grid
-
-        private static void WriteDebug(string value)
-        {
-            if (s_debugMode)
-            {
-                Console.WriteLine(value);
-            }
-        }
 
         private static void WriteWithColor(string value, ConsoleColor? consoleColor)
         {
