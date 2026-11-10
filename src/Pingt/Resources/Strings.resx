@@ -1,0 +1,279 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ArgInvalidOption" xml:space="preserve">
+    <value>Invalid option '{0}'.</value>
+  </data>
+  <data name="ArgInvalidOptionValue" xml:space="preserve">
+    <value>Invalid value for option '{0}'.</value>
+  </data>
+  <data name="ArgInvalidRange" xml:space="preserve">
+    <value>The valid range is between {0} and {1}.</value>
+  </data>
+  <data name="ArgInvalidTargetName" xml:space="preserve">
+    <value>Invalid target_name. {0}</value>
+  </data>
+  <data name="ArgUnspecifiedFileName" xml:space="preserve">
+    <value>File name must be specified.</value>
+  </data>
+  <data name="ArgOptionSpecifiedSeveralTimes" xml:space="preserve">
+    <value>Option '{0}' is specified more than once.</value>
+  </data>
+  <data name="ArgOptionTargetNameSpecifiedSeveralTimes" xml:space="preserve">
+    <value>Option 'target_name' ({0}) is specified more than once.</value>
+  </data>
+  <data name="ArgTargetNameMissing" xml:space="preserve">
+    <value>IP address or host name must be specified.</value>
+  </data>
+  <data name="ArgForceIPv4Unsupported" xml:space="preserve">
+    <value>The option -4 is only supported for IPv4.</value>
+  </data>
+  <data name="ArgForceIPv6Unsupported" xml:space="preserve">
+    <value>The option -6 is only supported for IPv6.</value>
+  </data>
+  <data name="ArgOutputFileError" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="ArgOutputFileLooksLikeOption" xml:space="preserve">
+    <value>Warning: The file name option '{0}' looks like a flag.</value>
+  </data>
+  <data name="HostNotFound" xml:space="preserve">
+    <value>Pingt request could not find host "{0}". Please check the name and try again.</value>
+  </data>
+  <data name="RangePatternInvalid" xml:space="preserve">
+    <value>Range pattern is invalid.</value>
+  </data>
+  <data name="CountPatternInvalid" xml:space="preserve">
+    <value>Count pattern is invalid.</value>
+  </data>
+  <data name="RangeTooLarge" xml:space="preserve">
+    <value>Range is too large (max. {0} hosts).</value>
+  </data>
+  <data name="CountTooLarge" xml:space="preserve">
+    <value>Count is too large (max. {0} hosts).</value>
+  </data>
+  <data name="PingingWithHostName" xml:space="preserve">
+    <value>Pinging {0} [{1}] with {2} bytes of data:</value>
+  </data>
+  <data name="PingingWithoutHostName" xml:space="preserve">
+    <value>Pinging {0} with {1} bytes of data</value>
+  </data>
+  <data name="ReplyFrom" xml:space="preserve">
+    <value>Reply from {0}: seq={1} bytes={2}</value>
+  </data>
+  <data name="ReplyTimeBelowOneMillisecond" xml:space="preserve">
+    <value>time&lt;1ms</value>
+  </data>
+  <data name="ReplyTime" xml:space="preserve">
+    <value>time={0}ms</value>
+  </data>
+  <data name="ReplyTtl" xml:space="preserve">
+    <value>TTL={0}</value>
+  </data>
+  <data name="NoReplyFrom" xml:space="preserve">
+    <value>No reply from {0}: seq={1} - {2}</value>
+  </data>
+  <data name="StatusGeneralFailure" xml:space="preserve">
+    <value>Failed. General failure.</value>
+  </data>
+  <data name="StatusFailed" xml:space="preserve">
+    <value>Failed ({0})</value>
+  </data>
+  <data name="StatusBadDestination" xml:space="preserve">
+    <value>Bad destination</value>
+  </data>
+  <data name="StatusBadHeader" xml:space="preserve">
+    <value>Invalid ICMP header</value>
+  </data>
+  <data name="StatusBadOption" xml:space="preserve">
+    <value>Invalid ICMP option</value>
+  </data>
+  <data name="StatusBadRoute" xml:space="preserve">
+    <value>There is no valid route to destination</value>
+  </data>
+  <data name="StatusDestinationHostUnreachable" xml:space="preserve">
+    <value>Destination host unreachable</value>
+  </data>
+  <data name="StatusDestinationNetworkUnreachable" xml:space="preserve">
+    <value>Destination network unreachable</value>
+  </data>
+  <data name="StatusDestinationPortUnreachable" xml:space="preserve">
+    <value>Destination port unreachable</value>
+  </data>
+  <data name="StatusDestinationProtocolUnreachable" xml:space="preserve">
+    <value>Destination protocol unreachable</value>
+  </data>
+  <data name="StatusDestinationScopeMismatch" xml:space="preserve">
+    <value>Destination scope mismatch</value>
+  </data>
+  <data name="StatusDestinationUnreachable" xml:space="preserve">
+    <value>Destination computer unreachable</value>
+  </data>
+  <data name="StatusHardwareError" xml:space="preserve">
+    <value>Hardware error</value>
+  </data>
+  <data name="StatusIcmpError" xml:space="preserve">
+    <value>ICMP error</value>
+  </data>
+  <data name="StatusNoResources" xml:space="preserve">
+    <value>Insufficient network resources</value>
+  </data>
+  <data name="StatusPacketTooBig" xml:space="preserve">
+    <value>Packet too big</value>
+  </data>
+  <data name="StatusParameterProblem" xml:space="preserve">
+    <value>Parameter problem</value>
+  </data>
+  <data name="StatusSourceQuench" xml:space="preserve">
+    <value>Source quench</value>
+  </data>
+  <data name="StatusTimeExceeded" xml:space="preserve">
+    <value>TTL exceeded</value>
+  </data>
+  <data name="StatusTimedOut" xml:space="preserve">
+    <value>Request timed out</value>
+  </data>
+  <data name="StatusTtlExpired" xml:space="preserve">
+    <value>TTL expired</value>
+  </data>
+  <data name="StatusTtlReassemblyTimeExceeded" xml:space="preserve">
+    <value>TTL reassembly time exceeded</value>
+  </data>
+  <data name="StatusUnknown" xml:space="preserve">
+    <value>Unknown reason</value>
+  </data>
+  <data name="StatusUnrecognizedNextHeader" xml:space="preserve">
+    <value>Unrecognized next header</value>
+  </data>
+  <data name="StatusUnknownStatus" xml:space="preserve">
+    <value>Unknown status: {0}</value>
+  </data>
+  <data name="StatisticsFor" xml:space="preserve">
+    <value>Ping statistics for {0}:</value>
+  </data>
+  <data name="ColumnSent" xml:space="preserve">
+    <value>Send</value>
+  </data>
+  <data name="ColumnReceived" xml:space="preserve">
+    <value>Received</value>
+  </data>
+  <data name="ColumnLost" xml:space="preserve">
+    <value>Lost</value>
+  </data>
+  <data name="ColumnRttMin" xml:space="preserve">
+    <value>RTT Min.</value>
+  </data>
+  <data name="ColumnRttMax" xml:space="preserve">
+    <value>RTT Max.</value>
+  </data>
+  <data name="ColumnRttAverage" xml:space="preserve">
+    <value>RTT Ø</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>n/a</value>
+  </data>
+  <data name="ColumnRange" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="ColumnStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="ColumnFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="ColumnDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="ColumnCount" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="ColumnStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="RangeTotal" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="RangeSuccess" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="RangeFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="RangeRunning" xml:space="preserve">
+    <value>(Running)</value>
+  </data>
+  <data name="PingFinished" xml:space="preserve">
+    <value>Ping finished</value>
+  </data>
+  <data name="HelpUsage" xml:space="preserve">
+    <value>Usage:</value>
+  </data>
+  <data name="HelpOptions" xml:space="preserve">
+    <value>Options:</value>
+  </data>
+  <data name="HelpResolveHostName" xml:space="preserve">
+    <value>Resolve addresses to hostnames.</value>
+  </data>
+  <data name="HelpTtl" xml:space="preserve">
+    <value>Time To Live.</value>
+  </data>
+  <data name="HelpSendBufferSize" xml:space="preserve">
+    <value>Send buffer size.</value>
+  </data>
+  <data name="HelpEchoRequestCount" xml:space="preserve">
+    <value>Number of echo requests to send.</value>
+  </data>
+  <data name="HelpOutputFile" xml:space="preserve">
+    <value>Writes the output to a file. ATTENTION: An existing file will be overwritten without prompting.</value>
+  </data>
+  <data name="HelpResponseTimeout" xml:space="preserve">
+    <value>Timeout in milliseconds to wait for each reply.</value>
+  </data>
+  <data name="HelpForceIPv4" xml:space="preserve">
+    <value>Force using IPv4.</value>
+  </data>
+  <data name="HelpForceIPv6" xml:space="preserve">
+    <value>Force using IPv6.</value>
+  </data>
+  <data name="HelpVersion" xml:space="preserve">
+    <value>Print version and exit.</value>
+  </data>
+  <data name="HelpHelp" xml:space="preserve">
+    <value>Print help and exit.</value>
+  </data>
+  <data name="HelpTargetNameModifiers" xml:space="preserve">
+    <value>Target name modifiers (optional, choose one, max. {0} hosts):</value>
+  </data>
+  <data name="HelpRange" xml:space="preserve">
+    <value>Ping to multiple hosts using ranges. Examples:</value>
+  </data>
+  <data name="HelpCount" xml:space="preserve">
+    <value>Ping to multiple hosts using a count. Examples:</value>
+  </data>
+  <data name="HelpKeys" xml:space="preserve">
+    <value>Keys:</value>
+  </data>
+  <data name="KeyCtrlBreak" xml:space="preserve">
+    <value>Ctrl+Break</value>
+  </data>
+  <data name="KeyCtrlC" xml:space="preserve">
+    <value>Ctrl+C</value>
+  </data>
+  <data name="HelpShowStatistics" xml:space="preserve">
+    <value>Shows statistics and continue.</value>
+  </data>
+  <data name="HelpStopPinging" xml:space="preserve">
+    <value>Stops pinging.</value>
+  </data>
+</root>

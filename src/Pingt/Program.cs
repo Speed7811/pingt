@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using Pingt.Resources;
 
 namespace Pingt
 {
@@ -59,20 +60,6 @@ namespace Pingt
         private const string ArgHelpHelp = "--help";
         private const string ArgVersion = "-v";
         private const string ArgTargetName = "target_name";
-
-        private const string ArgInvalidOption = "Invalid option '{0}'.";
-        private const string ArgInvalidOptionValue = "Invalid value for option '{0}'.";
-        private const string ArgInvalidRange = "The valid range is between {0} and {1}.";
-        private const string ArgInvalidTargetName = "Invalid target_name. {0}";
-        private const string ArgUnspecifiedFileName = "File name must be specified.";
-        private const string ArgOptionSpecifiedSeveralTimes = "Option '{0}' is specified more than once.";
-        private const string ArgOptionTargetNameSpecifiedSeveralTimes = "Option 'target_name' ({0}) is specified more than once.";
-
-        private const string RangePatternInvalid = "Range pattern is invalid.";
-        private const string CountPatternInvalid = "Count pattern is invalid.";
-
-        private const string RangeTooLarge = "Range is too large (max. {0} hosts).";
-        private const string CountTooLarge = "Count is too large (max. {0} hosts).";
 
         private const string RangeDelimiter = "..";
         private const string CountDelimiter = "+";
@@ -164,7 +151,7 @@ namespace Pingt
                         }
                         catch (Exception ex)
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgInvalidOptionValue, "-o") + $"Error: {ex.Message}");
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidOptionValue, "-o") + string.Format(Strings.ArgOutputFileError, ex.Message));
                         }
 
                         WriteLineToOutputFile(string.Join(" ", Environment.GetCommandLineArgs()));
@@ -187,7 +174,7 @@ namespace Pingt
                     }
                     catch (ParameterException ex)
                     {
-                        PrintParameterInfoAndExit(string.Format(ArgInvalidTargetName, ex.Message));
+                        PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidTargetName, ex.Message));
                     }
 
                     // Start Terminal Sub-Processes
@@ -227,7 +214,7 @@ namespace Pingt
                         }
                         catch (Exception)
                         {
-                            PrintParameterInfoAndExit($"Pingt request could not find host \"{destination}\". Please check the name and try again.");
+                            PrintParameterInfoAndExit(string.Format(Strings.HostNotFound, destination));
                             return;
                         }
                     }
@@ -235,7 +222,7 @@ namespace Pingt
                     else if ((args.IsSet(ArgumentType.ForceIPv4) && destinationIP.AddressFamily != AddressFamily.InterNetwork) ||
                              (args.IsSet(ArgumentType.ForceIPv6) && destinationIP.AddressFamily != AddressFamily.InterNetworkV6))
                     {
-                        PrintParameterInfoAndExit($"Pingt request could not find host \"{destination}\". Please check the name and try again.");
+                        PrintParameterInfoAndExit(string.Format(Strings.HostNotFound, destination));
                         return;
                     }
                     // -a with an IP address: only look up the host name for the output, the given IP address is pinged unchanged (like ping -a).
@@ -319,11 +306,11 @@ namespace Pingt
 
                         if (hostNameResolved)
                         {
-                            WriteLine($"{Environment.NewLine}Pinging {destination} [{destinationIP}] with {bytesCount} bytes of data:");
+                            WriteLine(Environment.NewLine + string.Format(Strings.PingingWithHostName, destination, destinationIP, bytesCount));
                         }
                         else
                         {
-                            WriteLine($"{Environment.NewLine}Pinging {destinationIP} with {bytesCount} bytes of data");
+                            WriteLine(Environment.NewLine + string.Format(Strings.PingingWithoutHostName, destinationIP, bytesCount));
                         }
 
                         byte pingDataByte = Encoding.ASCII.GetBytes(".").First();
@@ -393,7 +380,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] No reply from {destinationIP.ToString()}: seq={countSend} - Failed. General failure.", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, Strings.StatusGeneralFailure)}", consoleColor);
                                             }
                                             else
                                             {
@@ -424,20 +411,20 @@ namespace Pingt
                                                 roundTripTimeSum += pingReply.RoundtripTime;
 
                                                 var result = new StringBuilder();
-                                                result.Append($"[{DateTime.Now.ToString(DateTimeFormat)}] Reply from {replyAddress}: seq={countSend} bytes={pingReply.Buffer.Length}");
+                                                result.Append($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
 
                                                 if (pingReply.RoundtripTime < 1)
                                                 {
-                                                    result.Append(" time<1ms");
+                                                    result.Append(" " + Strings.ReplyTimeBelowOneMillisecond);
                                                 }
                                                 else
                                                 {
-                                                    result.Append($" time={pingReply.RoundtripTime}ms");
+                                                    result.Append(" " + string.Format(Strings.ReplyTime, pingReply.RoundtripTime));
                                                 }
 
                                                 if (pingReply.Options != null)
                                                 {
-                                                    result.Append($" TTL={pingReply.Options.Ttl}");
+                                                    result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
                                                 }
 
                                                 WriteLineWithColor(result.ToString(), ColorOk);
@@ -453,7 +440,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] No reply from {replyAddress}: seq={countSend} - {GetStatusFailedText(pingReply.Status)}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(DateTimeFormat)}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusFailedText(pingReply.Status))}", consoleColor);
                                             }
                                         }
                                         break;
@@ -554,7 +541,7 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.ResolveHostName))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         args.Add(ArgumentType.ResolveHostName);
@@ -564,12 +551,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.TTL))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, TtlMin, TtlMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, TtlMin, TtlMax)}");
                         }
 
                         int ttl = 0;
@@ -581,7 +568,7 @@ namespace Pingt
                         }
                         else
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, TtlMin, TtlMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, TtlMin, TtlMax)}");
                         }
                         break;
 
@@ -589,12 +576,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.SendBufferSize))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, SendBufferSizeMin, SendBufferSizeMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, SendBufferSizeMin, SendBufferSizeMax)}");
                         }
 
                         int sendBufferSize = 0;
@@ -606,7 +593,7 @@ namespace Pingt
                         }
                         else
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, SendBufferSizeMin, SendBufferSizeMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, SendBufferSizeMin, SendBufferSizeMax)}");
                         }
                         break;
 
@@ -614,12 +601,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.EchoRequestCount))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, EchoRequestCountMin, EchoRequestCountMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, EchoRequestCountMin, EchoRequestCountMax)}");
                         }
 
                         int count = 0;
@@ -631,7 +618,7 @@ namespace Pingt
                         }
                         else
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, EchoRequestCountMin, EchoRequestCountMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, EchoRequestCountMin, EchoRequestCountMax)}");
                         }
                         break;
 
@@ -639,19 +626,19 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.OutputFile))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {ArgUnspecifiedFileName}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {Strings.ArgUnspecifiedFileName}");
                         }
 
                         string fileName = Environment.GetCommandLineArgs()[argIndex + 1];
 
                         if (fileName.StartsWith("-"))
                         {
-                            WriteLineWithColor($"Warning: The file name option '{fileName}' looks like a flag.", ColorWarn);
+                            WriteLineWithColor(string.Format(Strings.ArgOutputFileLooksLikeOption, fileName), ColorWarn);
                         }
 
                         args.Add(ArgumentType.OutputFile, fileName);
@@ -662,12 +649,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.ResponseTimeout))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, ResponseTimeoutMin, ResponseTimeoutMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, ResponseTimeoutMin, ResponseTimeoutMax)}");
                         }
 
                         int timeout = 0;
@@ -679,7 +666,7 @@ namespace Pingt
                         }
                         else
                         {
-                            PrintParameterInfoAndExit($"{string.Format(ArgInvalidOptionValue, arg)} {string.Format(ArgInvalidRange, ResponseTimeoutMin, ResponseTimeoutMax)}");
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, ResponseTimeoutMin, ResponseTimeoutMax)}");
                         }
                         break;
 
@@ -687,12 +674,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.ForceIPv4))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (args.IsSet(ArgumentType.ForceIPv6))
                         {
-                            PrintParameterInfoAndExit("The option -4 is only supported for IPv4.");
+                            PrintParameterInfoAndExit(Strings.ArgForceIPv4Unsupported);
                         }
                         else
                         {
@@ -704,12 +691,12 @@ namespace Pingt
 
                         if (args.IsSet(ArgumentType.ForceIPv6))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionSpecifiedSeveralTimes, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
                         }
 
                         if (args.IsSet(ArgumentType.ForceIPv4))
                         {
-                            PrintParameterInfoAndExit("The option -6 is only supported for IPv6.");
+                            PrintParameterInfoAndExit(Strings.ArgForceIPv6Unsupported);
                         }
                         else
                         {
@@ -731,11 +718,11 @@ namespace Pingt
 
                         if (arg.StartsWith("-"))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgInvalidOption, arg));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidOption, arg));
                         }
                         else if (args.IsSet(ArgumentType.Destination))
                         {
-                            PrintParameterInfoAndExit(string.Format(ArgOptionTargetNameSpecifiedSeveralTimes, (string)args[ArgumentType.Destination] + " " + arg + "..."));
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionTargetNameSpecifiedSeveralTimes, (string)args[ArgumentType.Destination] + " " + arg + "..."));
                         }
                         else
                         {
@@ -749,7 +736,7 @@ namespace Pingt
 
             if (!args.IsSet(ArgumentType.Destination))
             {
-                PrintParameterInfoAndExit(string.Format(ArgInvalidTargetName, "IP address or host name must be specified."));
+                PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidTargetName, Strings.ArgTargetNameMissing));
             }
 
             return args;
@@ -798,7 +785,7 @@ namespace Pingt
                                         {
                                             if (!byte.TryParse(matches[index].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out byte value))
                                             {
-                                                throw new ParameterException(RangePatternInvalid);
+                                                throw new ParameterException(Strings.RangePatternInvalid);
                                             }
 
                                             endBytes[endBytes.Length - matches.Count + index] = value;
@@ -808,7 +795,7 @@ namespace Pingt
                                     }
                                     else
                                     {
-                                        throw new ParameterException(RangePatternInvalid);
+                                        throw new ParameterException(Strings.RangePatternInvalid);
                                     }
 
                                     break;
@@ -850,7 +837,7 @@ namespace Pingt
                                     }
                                     else
                                     {
-                                        throw new ParameterException(RangePatternInvalid);
+                                        throw new ParameterException(Strings.RangePatternInvalid);
                                     }
 
                                     break;
@@ -877,7 +864,7 @@ namespace Pingt
 
                         if (count > MaxParallelPingHosts)
                         {
-                            throw new ParameterException(string.Format(RangeTooLarge, MaxParallelPingHosts));
+                            throw new ParameterException(string.Format(Strings.RangeTooLarge, MaxParallelPingHosts));
                         }
 
                         // Order
@@ -894,7 +881,7 @@ namespace Pingt
                     }
                     else
                     {
-                        throw new ParameterException(RangePatternInvalid);
+                        throw new ParameterException(Strings.RangePatternInvalid);
                     }
                 }
             }
@@ -919,14 +906,14 @@ namespace Pingt
 
                         if (count + 1 > MaxParallelPingHosts)
                         {
-                            throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
+                            throw new ParameterException(string.Format(Strings.CountTooLarge, MaxParallelPingHosts));
                         }
 
                         hosts.AddRange(GenerateIPRange(startIP.GetAddressBytes(), (int)count));
                     }
                     else
                     {
-                        throw new ParameterException(CountPatternInvalid);
+                        throw new ParameterException(Strings.CountPatternInvalid);
                     }
                 }
                 else
@@ -946,7 +933,7 @@ namespace Pingt
 
                         if (count + 1 > MaxParallelPingHosts)
                         {
-                            throw new ParameterException(string.Format(CountTooLarge, MaxParallelPingHosts));
+                            throw new ParameterException(string.Format(Strings.CountTooLarge, MaxParallelPingHosts));
                         }
 
                         for (BigInteger index = startNum; index <= startNum + count; index++)
@@ -956,7 +943,7 @@ namespace Pingt
                     }
                     else
                     {
-                        throw new ParameterException(CountPatternInvalid);
+                        throw new ParameterException(Strings.CountPatternInvalid);
                     }
                 }
             }
@@ -988,7 +975,7 @@ namespace Pingt
             {
                 if (result.Count >= maxCount)
                 {
-                    throw new ParameterException(string.Format(RangeTooLarge, maxCount));
+                    throw new ParameterException(string.Format(Strings.RangeTooLarge, maxCount));
                 }
 
                 result.Add(new System.Net.IPAddress(current).ToString());
@@ -1092,79 +1079,84 @@ namespace Pingt
 
         private static string GetStatusFailedText(IPStatus status)
         {
+            return string.Format(Strings.StatusFailed, GetStatusText(status));
+        }
+
+        internal static string GetStatusText(IPStatus status)
+        {
             switch (status)
             {
                 case IPStatus.Success:
                     throw new NotSupportedException(); // Ist nicht 'Failed'
 
                 case IPStatus.BadDestination:
-                    return "Failed (Bad destination)";
+                    return Strings.StatusBadDestination;
 
                 case IPStatus.BadHeader:
-                    return "Failed (Invalid ICMP header)";
+                    return Strings.StatusBadHeader;
 
                 case IPStatus.BadOption:
-                    return "Failed (Invalid ICMP option)";
+                    return Strings.StatusBadOption;
 
                 case IPStatus.BadRoute:
-                    return "Failed (There is no valid route to destination)";
+                    return Strings.StatusBadRoute;
 
                 case IPStatus.DestinationHostUnreachable:
-                    return "Failed (Destination host unreachable)";
+                    return Strings.StatusDestinationHostUnreachable;
 
                 case IPStatus.DestinationNetworkUnreachable:
-                    return "Failed (Destination network unreachable)";
+                    return Strings.StatusDestinationNetworkUnreachable;
 
                 case IPStatus.DestinationPortUnreachable:
-                    return "Failed (Destination port unreachable)";
+                    return Strings.StatusDestinationPortUnreachable;
 
                 case IPStatus.DestinationProtocolUnreachable:
-                    return "Failed (Destination protocol unreachable)";
+                    return Strings.StatusDestinationProtocolUnreachable;
 
                 case IPStatus.DestinationScopeMismatch:
-                    return "Failed (Destination scope mismatch)";
+                    return Strings.StatusDestinationScopeMismatch;
 
                 case IPStatus.DestinationUnreachable:
-                    return "Failed (Destination computer unreachable)";
+                    return Strings.StatusDestinationUnreachable;
 
                 case IPStatus.HardwareError:
-                    return "Failed (Hardware error)";
+                    return Strings.StatusHardwareError;
 
                 case IPStatus.IcmpError:
-                    return "Failed (ICMP error)";
+                    return Strings.StatusIcmpError;
 
                 case IPStatus.NoResources:
-                    return "Failed (Insufficient network resources)";
+                    return Strings.StatusNoResources;
 
                 case IPStatus.PacketTooBig:
-                    return "Failed (Packet too big)";
+                    return Strings.StatusPacketTooBig;
 
                 case IPStatus.ParameterProblem:
-                    return "Failed (Parameter problem)";
+                    return Strings.StatusParameterProblem;
 
                 case IPStatus.SourceQuench:
-                    return "Failed (Source quench)";
+                    return Strings.StatusSourceQuench;
 
                 case IPStatus.TimeExceeded:
-                    return "Failed (TTL exceeded)";
+                    return Strings.StatusTimeExceeded;
 
                 case IPStatus.TimedOut:
-                    return "Failed (Request timed out)";
+                    return Strings.StatusTimedOut;
 
                 case IPStatus.TtlExpired:
-                    return "Failed (TTL expired)";
+                    return Strings.StatusTtlExpired;
 
                 case IPStatus.TtlReassemblyTimeExceeded:
-                    return "Failed (TTL reassembly time exceeded)";
+                    return Strings.StatusTtlReassemblyTimeExceeded;
 
                 case IPStatus.Unknown:
-                    return "Failed (Unknown reason)";
+                    return Strings.StatusUnknown;
 
                 case IPStatus.UnrecognizedNextHeader:
-                    return "Failed (Unrecognized next header)";
+                    return Strings.StatusUnrecognizedNextHeader;
 
                 default:
-                    return $"Failed (Unknown status: {status.ToString()})";
+                    return string.Format(Strings.StatusUnknownStatus, status);
             }
         }
 
@@ -1242,49 +1234,49 @@ namespace Pingt
                 WriteLineWithColor($"{Environment.NewLine}{message}", ColorFailed);
             }
 
-            WriteLine($"{Environment.NewLine}Usage: pingt [options] {ArgTargetName}[{RangeDelimiter}range|{CountDelimiter}count]");
+            WriteLine($"{Environment.NewLine}{Strings.HelpUsage} pingt [options] {ArgTargetName}[{RangeDelimiter}range|{CountDelimiter}count]");
             WriteLine();
-            WriteLine($"Options:");
+            WriteLine(Strings.HelpOptions);
             WriteWithColor("    -a               ", ColorInfo);
-            WriteLine("Resolve addresses to hostnames.");
+            WriteLine(Strings.HelpResolveHostName);
 
             WriteWithColor($"    -i TTL           ", ColorInfo);
-            WriteLine($"Time To Live.");
+            WriteLine(Strings.HelpTtl);
             WriteWithColor($"    -l size          ", ColorInfo);
-            WriteLine($"Send buffer size.");
+            WriteLine(Strings.HelpSendBufferSize);
             WriteWithColor($"    -n count         ", ColorInfo);
-            WriteLine($"Number of echo requests to send.");
+            WriteLine(Strings.HelpEchoRequestCount);
             WriteWithColor($"    -o <output_file> ", ColorInfo);
-            WriteLine($"Writes the output to a file. ATTENTION: An existing file will be overwritten without prompting.");
+            WriteLine(Strings.HelpOutputFile);
             WriteWithColor($"    -w timeout       ", ColorInfo);
-            WriteLine($"Timeout in milliseconds to wait for each reply.");
+            WriteLine(Strings.HelpResponseTimeout);
             WriteWithColor($"    -4               ", ColorInfo);
-            WriteLine($"Force using IPv4.");
+            WriteLine(Strings.HelpForceIPv4);
             WriteWithColor($"    -6               ", ColorInfo);
-            WriteLine($"Force using IPv6.");
+            WriteLine(Strings.HelpForceIPv6);
             WriteWithColor($"    -v               ", ColorInfo);
-            WriteLine($"Print version and exit.");
+            WriteLine(Strings.HelpVersion);
             WriteWithColor($"    -h, --help, /?   ", ColorInfo);
-            WriteLine($"Print help and exit.");
+            WriteLine(Strings.HelpHelp);
             WriteLine();
-            WriteLine($"Target name modifiers (optional, choose one, max. {MaxParallelPingHosts} hosts):");
+            WriteLine(string.Format(Strings.HelpTargetNameModifiers, MaxParallelPingHosts));
             WriteWithColor($"    {RangeDelimiter}range          ", ColorInfo);
-            WriteLine("Ping to multiple hosts using ranges. Examples:");
+            WriteLine(Strings.HelpRange);
             WriteLine($"                       host01{RangeDelimiter}03     -> host01, host02, host03");
             WriteLine($"                       192.168.1.1{RangeDelimiter}3 -> 192.168.1.1, 192.168.1.2, 192.168.1.3");
             WriteLine($"                       FE80::FFFD{RangeDelimiter}FF -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
             WriteLine();
             WriteWithColor($"    {CountDelimiter}count           ", ColorInfo);
-            WriteLine("Ping to multiple hosts using a count. Examples:");
+            WriteLine(Strings.HelpCount);
             WriteLine($"                       host01{CountDelimiter}2       -> host01, host02, host03");
             WriteLine($"                       192.168.1.1{CountDelimiter}2  -> 192.168.1.1, 192.168.1.2, 192.168.1.3");
             WriteLine($"                       FE80::FFFD{CountDelimiter}2   -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
             WriteLine();
-            WriteLine("Keys:");
-            WriteWithColor("    Ctrl+Break       ", ColorInfo);
-            WriteLine("Shows statistics and continue.");
-            WriteWithColor("    Ctrl+C           ", ColorInfo);
-            WriteLine("Stops pinging.");
+            WriteLine(Strings.HelpKeys);
+            WriteWithColor($"    {Strings.KeyCtrlBreak,-17}", ColorInfo);
+            WriteLine(Strings.HelpShowStatistics);
+            WriteWithColor($"    {Strings.KeyCtrlC,-17}", ColorInfo);
+            WriteLine(Strings.HelpStopPinging);
 
             Environment.Exit(0);
         }
@@ -1294,7 +1286,7 @@ namespace Pingt
         {
             if (!(countSend == 0 && countReceived == 0 && countLost == 0))
             {
-                WriteLine($"{Environment.NewLine}Ping statistics for {destinationIP}:");
+                WriteLine(Environment.NewLine + string.Format(Strings.StatisticsFor, destinationIP));
 
                 ConsoleColor totalColor = ColorWarn;
                 if (countSend == countLost)
@@ -1307,12 +1299,12 @@ namespace Pingt
                 }
 
                 var consoleGridStatistics = new ConsoleGrid(new[] {
-            new ConsoleGrid.Column("Send", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("Received", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("Lost", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("RTT Min.", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("RTT Max.", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("RTT Ø", ConsoleGrid.TextAlignment.Right)
+            new ConsoleGrid.Column(Strings.ColumnSent, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnReceived, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMin, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMax, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right)
           });
 
                 consoleGridStatistics.AddRowLine();
@@ -1320,12 +1312,12 @@ namespace Pingt
                 consoleGridStatistics.AddRowLine();
 
                 consoleGridStatistics.AddRowValues(new[] {
-                                                new ConsoleGrid.RowColumnValue("Send", countSend.ToString()),
-                                                new ConsoleGrid.RowColumnValue("Received", countReceived.ToString()),
-                                                new ConsoleGrid.RowColumnValue("Lost", $"{countLost} ({GetPercentageLossText(countSend, countLost)})"),
-                                                new ConsoleGrid.RowColumnValue("RTT Min.", $"{(roundTripTimeMin.HasValue ? roundTripTimeMin.Value.ToString() + "ms" : "n/a")}"),
-                                                new ConsoleGrid.RowColumnValue("RTT Max.", $"{(roundTripTimeMax.HasValue ? roundTripTimeMax.Value.ToString() + "ms" : "n/a")}"),
-                                                new ConsoleGrid.RowColumnValue("RTT Ø", $"{(countReceived > 0 ? Math.Round((double)roundTripTimeSum / countReceived, 2, MidpointRounding.AwayFromZero).ToString() + "ms" : "n/a")}")
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnSent, countSend.ToString()),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnReceived, countReceived.ToString()),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageLossText(countSend, countLost)})"),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, $"{(roundTripTimeMin.HasValue ? roundTripTimeMin.Value.ToString() + "ms" : Strings.NotAvailable)}"),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, $"{(roundTripTimeMax.HasValue ? roundTripTimeMax.Value.ToString() + "ms" : Strings.NotAvailable)}"),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, $"{(countReceived > 0 ? Math.Round((double)roundTripTimeSum / countReceived, 2, MidpointRounding.AwayFromZero).ToString() + "ms" : Strings.NotAvailable)}")
                                               }, totalColor);
 
                 consoleGridStatistics.WriteLinesToConsole();
@@ -1343,12 +1335,12 @@ namespace Pingt
                     }
 
                     var consoleGridRanges = new ConsoleGrid(new[] {
-            new ConsoleGrid.Column("Range", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("Start", ConsoleGrid.TextAlignment.Left),
-            new ConsoleGrid.Column("Finish", ConsoleGrid.TextAlignment.Left),
-            new ConsoleGrid.Column("Duration", ConsoleGrid.TextAlignment.Left),
-            new ConsoleGrid.Column("Count", ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column("Status", ConsoleGrid.TextAlignment.Left)
+            new ConsoleGrid.Column(Strings.ColumnRange, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnStart, ConsoleGrid.TextAlignment.Left),
+            new ConsoleGrid.Column(Strings.ColumnFinish, ConsoleGrid.TextAlignment.Left),
+            new ConsoleGrid.Column(Strings.ColumnDuration, ConsoleGrid.TextAlignment.Left),
+            new ConsoleGrid.Column(Strings.ColumnCount, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnStatus, ConsoleGrid.TextAlignment.Left)
           });
 
                     consoleGridRanges.AddRowLine();
@@ -1366,11 +1358,11 @@ namespace Pingt
                         switch (pingRange.RangeType.Value) // RangeType must have an value because this code will only be executed when some ping was received
                         {
                             case RangeType.Success:
-                                status = "Success";
+                                status = Strings.RangeSuccess;
                                 rangeColor = ColorOk;
                                 break;
                             case RangeType.Failed:
-                                status = "Failed";
+                                status = Strings.RangeFailed;
                                 rangeColor = totalColor;
                                 break;
                             default:
@@ -1379,26 +1371,26 @@ namespace Pingt
 
                         if (!isFinished && index == pingRanges.Count() - 1)
                         {
-                            status += " (Running)";
+                            status += " " + Strings.RangeRunning;
                         }
 
                         consoleGridRanges.AddRowValues(new[] {
-                                                new ConsoleGrid.RowColumnValue("Range", (index + 1).ToString()),
-                                                new ConsoleGrid.RowColumnValue("Start", pingRange.StartDate.ToLocalTime().ToString(dateTimeFormat)),
-                                                new ConsoleGrid.RowColumnValue("Finish", pingRange.EndDate.GetValueOrDefault(pingEndTime).ToLocalTime().ToString(dateTimeFormat)),
-                                                new ConsoleGrid.RowColumnValue("Duration", GetDurationText(pingRange.EndDate.GetValueOrDefault(pingEndTime).Subtract(pingRange.StartDate))),
-                                                new ConsoleGrid.RowColumnValue("Count", pingRange.Count.ToString()),
-                                                new ConsoleGrid.RowColumnValue("Status", status)
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRange, (index + 1).ToString()),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnStart, pingRange.StartDate.ToLocalTime().ToString(dateTimeFormat)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnFinish, pingRange.EndDate.GetValueOrDefault(pingEndTime).ToLocalTime().ToString(dateTimeFormat)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnDuration, GetDurationText(pingRange.EndDate.GetValueOrDefault(pingEndTime).Subtract(pingRange.StartDate))),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnCount, pingRange.Count.ToString()),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnStatus, status)
                                               }, rangeColor);
                     }
 
                     consoleGridRanges.AddRowLine();
                     consoleGridRanges.AddRowValues(new[] {
-                                              new ConsoleGrid.RowColumnValue("Range", "Total"),
-                                              new ConsoleGrid.RowColumnValue("Start", pingStartTime.ToLocalTime().ToString(dateTimeFormat)),
-                                              new ConsoleGrid.RowColumnValue("Finish", pingEndTime.ToLocalTime().ToString(dateTimeFormat)),
-                                              new ConsoleGrid.RowColumnValue("Duration", GetDurationText(pingEndTime.Subtract(pingStartTime))),
-                                              new ConsoleGrid.RowColumnValue("Count", pingRanges.TotalCount.ToString())
+                                              new ConsoleGrid.RowColumnValue(Strings.ColumnRange, Strings.RangeTotal),
+                                              new ConsoleGrid.RowColumnValue(Strings.ColumnStart, pingStartTime.ToLocalTime().ToString(dateTimeFormat)),
+                                              new ConsoleGrid.RowColumnValue(Strings.ColumnFinish, pingEndTime.ToLocalTime().ToString(dateTimeFormat)),
+                                              new ConsoleGrid.RowColumnValue(Strings.ColumnDuration, GetDurationText(pingEndTime.Subtract(pingStartTime))),
+                                              new ConsoleGrid.RowColumnValue(Strings.ColumnCount, pingRanges.TotalCount.ToString())
                                             });
 
                     consoleGridRanges.WriteLinesToConsole();
@@ -1409,7 +1401,7 @@ namespace Pingt
 
             if (isFinished)
             {
-                WriteLine("Ping finished");
+                WriteLine(Strings.PingFinished);
             }
         }
 

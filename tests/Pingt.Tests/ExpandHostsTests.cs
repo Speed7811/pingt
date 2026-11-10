@@ -2,6 +2,7 @@
 
 namespace Pingt.Tests
 {
+    [UseCulture("en-US")]
     public class ExpandHostsTests
     {
         private const string RangePatternInvalid = "Range pattern is invalid.";

@@ -15,6 +15,7 @@
     <Company>Speed-Soft</Company>
     <Product>Speed-Soft - Pingt</Product>
     <Copyright>Speed-Soft 2023-2026</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -25,6 +26,10 @@
   <ItemGroup>
     <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.14" />
     <InternalsVisibleTo Include="Pingt.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\Strings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Pingt.Resources" StronglyTypedClassName="Strings" StronglyTypedFileName="$(IntermediateOutputPath)Strings.Designer.cs" />
   </ItemGroup>
 
   <Target Name="ShortenSourceRevisionId" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
