@@ -1184,12 +1184,12 @@ namespace Pingt
             }
         }
 
-        private static string GetDurationText(TimeSpan duration)
+        internal static string GetDurationText(TimeSpan duration)
         {
             return GetDurationText(duration, true);
         }
 
-        private static string GetDurationText(TimeSpan duration, bool withMilliseconds)
+        internal static string GetDurationText(TimeSpan duration, bool withMilliseconds)
         {
             string msFormatString = null;
             if (withMilliseconds)
