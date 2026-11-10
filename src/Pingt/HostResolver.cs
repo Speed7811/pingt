@@ -13,17 +13,11 @@ namespace Pingt
             var idn = new System.Globalization.IdnMapping(); // IDN (Internationalized Domain Names) convert to Punycode
             hostName = idn.GetAscii(hostName);
 
-            if (!Socket.OSSupportsIPv6 || !forceIPv6)
-            {
-                System.Net.IPHostEntry hostEntry = System.Net.Dns.GetHostEntry(hostName);
-
-                return new HostEntry
-                {
-                    HostName = hostEntry.HostName,
-                    AddressList = hostEntry.AddressList.ToList()
-                };
-            }
-            else
+            // Option -6 on a system with IPv6 support:
+            // Windows only queries IPv6 addresses (AAAA records) if the computer has a global IPv6 address.
+            // With only a link-local address (fe80::...) the .NET resolver returns no IPv6 address and "pingt -6 <host>" fails.
+            // GetAddrInfoW with AI_ALL returns the IPv6 addresses in this case too.
+            if (Socket.OSSupportsIPv6 && forceIPv6)
             {
                 var addressList = new List<System.Net.IPAddress>();
                 IntPtr addrInfoPtr = IntPtr.Zero;
@@ -82,6 +76,17 @@ namespace Pingt
                         FreeAddrInfo(addrInfoPtr);
                     }
                 }
+            }
+            else
+            {
+                // Without -6 the .NET resolver is sufficient. Without IPv6 support an IPv6 address could not be pinged anyway.
+                System.Net.IPHostEntry hostEntry = System.Net.Dns.GetHostEntry(hostName);
+
+                return new HostEntry
+                {
+                    HostName = hostEntry.HostName,
+                    AddressList = hostEntry.AddressList.ToList()
+                };
             }
         }
 
