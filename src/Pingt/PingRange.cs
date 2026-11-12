@@ -4,7 +4,6 @@ namespace Pingt
 {
     internal class PingRange
     {
-        private RangeType? _rangeType;
         private long _count;
 
         public PingRange(DateTime startDate)

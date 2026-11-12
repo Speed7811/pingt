@@ -527,8 +527,6 @@ namespace Pingt
         {
             var args = new ArgumentCollection();
 
-            string destination = null;
-
             int argIndex = 1; // Ersten überspringen
 
             while (argIndex <= Environment.GetCommandLineArgs().Length - 1)
@@ -1188,7 +1186,6 @@ namespace Pingt
                 msFormatString = @"\.fff";
             }
 
-            string formattedDuration = null;
             if (duration.TotalHours < 24)
             {
                 return duration.ToString($@"hh\:mm\:ss{msFormatString}");
@@ -1547,8 +1544,6 @@ namespace Pingt
 
             parentProcesses.Add(parent);
 
-            bool isWindowsTerminal = false;
-
             // While the parent process exists -> get its parent
             Process lastParent = parent;
             do
@@ -1557,11 +1552,6 @@ namespace Pingt
                 if (nextParent == null)
                 {
                     break;
-                }
-
-                if (string.Equals(nextParent.ProcessName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
-                {
-                    isWindowsTerminal = true;
                 }
 
                 parentProcesses.Add(nextParent);
