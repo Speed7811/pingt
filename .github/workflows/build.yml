@@ -14,7 +14,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Test
         run: dotnet test src/Pingt.sln -c Release --logger "console;verbosity=normal"
@@ -31,7 +31,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Publish
         run: dotnet publish src/Pingt/Pingt.csproj -c Release -r ${{ matrix.rid }} -o publish/${{ matrix.rid }}
