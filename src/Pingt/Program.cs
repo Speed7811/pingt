@@ -12,7 +12,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 using Pingt.Resources;
 
 namespace Pingt
@@ -1644,18 +1643,7 @@ namespace Pingt
 
         private static bool IsWindows11()
         {
-            RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", false);
-            string productName = key.GetValue("ProductName").ToString();
-            string currentBuild = key.GetValue("CurrentBuildNumber").ToString();
-
-            if (productName.Contains("Windows 11") || int.Parse(currentBuild) >= 22000)
-            {
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            return OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
         }
 
         private const uint TH32CS_SNAPPROCESS = 0x00000002;
@@ -1769,6 +1757,11 @@ namespace Pingt
         {
             const int MaxEventLogText = 31389;
             const string DotSuffix = "...";
+
+            if (!OperatingSystem.IsWindows())
+            {
+                return;
+            }
 
             using (EventLog eventLog = new EventLog("Application"))
             {
