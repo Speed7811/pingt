@@ -16,10 +16,10 @@
     <value>Ungültige Option '{0}'.</value>
   </data>
   <data name="ArgInvalidOptionValue" xml:space="preserve">
-    <value>Ungültiger Wert für Option '{0}'.</value>
+    <value>Ungültiger Wert für die Option '{0}'.</value>
   </data>
   <data name="ArgInvalidRange" xml:space="preserve">
-    <value>Der gültige Bereich ist {0} bis {1}.</value>
+    <value>Der gültige Bereich liegt zwischen {0} und {1}.</value>
   </data>
   <data name="ArgInvalidTargetName" xml:space="preserve">
     <value>Ungültiger Zielname. {0}</value>
@@ -97,10 +97,10 @@
     <value>Ungültiger ICMP-Header</value>
   </data>
   <data name="StatusBadOption" xml:space="preserve">
-    <value>Ungültige ICMP-Option</value>
+    <value>Ungültige Option</value>
   </data>
   <data name="StatusBadRoute" xml:space="preserve">
-    <value>Keine gültige Route zum Ziel</value>
+    <value>Ungültige Quellroute</value>
   </data>
   <data name="StatusDestinationHostUnreachable" xml:space="preserve">
     <value>Zielhost nicht erreichbar</value>
@@ -127,13 +127,13 @@
     <value>ICMP-Fehler</value>
   </data>
   <data name="StatusNoResources" xml:space="preserve">
-    <value>Nicht genügend Netzwerkressourcen</value>
+    <value>Keine Ressourcen</value>
   </data>
   <data name="StatusPacketTooBig" xml:space="preserve">
     <value>Paket zu groß</value>
   </data>
   <data name="StatusParameterProblem" xml:space="preserve">
-    <value>Parameterproblem</value>
+    <value>IP-Parameterfehler</value>
   </data>
   <data name="StatusSourceQuench" xml:space="preserve">
     <value>Quelldrosselung</value>
@@ -223,10 +223,10 @@
     <value>Optionen:</value>
   </data>
   <data name="HelpResolveHostName" xml:space="preserve">
-    <value>Löst Adressen in Hostnamen auf.</value>
+    <value>Löst Adressen zu Hostnamen auf.</value>
   </data>
   <data name="HelpTtl" xml:space="preserve">
-    <value>Gültigkeitsdauer.</value>
+    <value>Lebensdauer.</value>
   </data>
   <data name="HelpSendBufferSize" xml:space="preserve">
     <value>Größe des Sendepuffers.</value>
@@ -238,7 +238,7 @@
     <value>Schreibt die Ausgabe in eine Datei. Achtung: Eine vorhandene Datei wird ohne Rückfrage überschrieben.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
-    <value>Zeitlimit in Millisekunden für eine Antwort.</value>
+    <value>Zeitlimit in Millisekunden für die einzelnen Antworten.</value>
   </data>
   <data name="HelpForceIPv4" xml:space="preserve">
     <value>Erzwingt die Verwendung von IPv4.</value>
@@ -265,7 +265,7 @@
     <value>Tasten:</value>
   </data>
   <data name="KeyCtrlBreak" xml:space="preserve">
-    <value>Strg+Pause</value>
+    <value>Strg+Untbr</value>
   </data>
   <data name="KeyCtrlC" xml:space="preserve">
     <value>Strg+C</value>
