@@ -85,3 +85,31 @@ jobs:
             publish/${{ matrix.rid }}/pingt.exe
             publish/${{ matrix.rid }}/pingt.exe.sha256
           if-no-files-found: error
+
+      - name: Upload to the dev channel
+        if: matrix.rid == 'win-x64' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          UPLOAD_URL: ${{ vars.SPEEDSOFT_UPLOAD_API_URL }}
+          UPLOAD_TOKEN: ${{ secrets.SPEEDSOFT_UPLOAD_API_TOKEN }}
+        run: |
+          if (-not $env:UPLOAD_URL) { throw "Variable SPEEDSOFT_UPLOAD_API_URL is not set" }
+          if (-not $env:UPLOAD_TOKEN) { throw "Secret SPEEDSOFT_UPLOAD_API_TOKEN is not set" }
+          $exe = "publish/win-x64/pingt.exe"
+          $version = (& $exe -v | Out-String).Trim().TrimStart('v')
+          if ($version -cnotmatch '^\d+(\.\d+){0,3}\+[0-9a-f]{7,40}$') { throw "Unexpected version: $version" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $response = Join-Path $env:RUNNER_TEMP "upload-response.json"
+          $curlArguments = @(
+            '--silent', '--show-error', '--proto', '=https'
+            '--request', 'PUT', '--data-binary', "@$exe"
+            '--header', 'Content-Type: application/octet-stream'
+            '--header', "Authorization: Bearer $env:UPLOAD_TOKEN"
+            '--header', "X-Version: $version"
+            '--header', "X-Content-SHA256: $hash"
+            '--output', $response, '--write-out', '%{http_code}'
+            $env:UPLOAD_URL
+          )
+          $status = curl.exe @curlArguments
+          if (Test-Path $response) { Get-Content $response }
+          if ($status -ne '201') { throw "Upload failed with HTTP status $status" }
