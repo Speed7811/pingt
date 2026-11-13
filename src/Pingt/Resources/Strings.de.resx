@@ -87,9 +87,6 @@
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>Allgemeiner Fehler</value>
   </data>
-  <data name="StatusFailed" xml:space="preserve">
-    <value>Fehlgeschlagen ({0})</value>
-  </data>
   <data name="StatusBadDestination" xml:space="preserve">
     <value>Ungültiges Ziel</value>
   </data>

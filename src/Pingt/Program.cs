@@ -383,7 +383,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, string.Format(Strings.StatusFailed, Strings.StatusGeneralFailure))}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, Strings.StatusGeneralFailure)}", consoleColor);
                                             }
                                             else
                                             {
@@ -443,7 +443,7 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusFailedText(pingReply.Status))}", consoleColor);
+                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusText(pingReply.Status))}", consoleColor);
                                             }
                                         }
                                         break;
@@ -1076,11 +1076,6 @@ namespace Pingt
             }
 
             return string.Format(format, percentageLoss);
-        }
-
-        private static string GetStatusFailedText(IPStatus status)
-        {
-            return string.Format(Strings.StatusFailed, GetStatusText(status));
         }
 
         internal static string GetStatusText(IPStatus status)

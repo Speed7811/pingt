@@ -87,9 +87,6 @@
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>General failure</value>
   </data>
-  <data name="StatusFailed" xml:space="preserve">
-    <value>Failed ({0})</value>
-  </data>
   <data name="StatusBadDestination" xml:space="preserve">
     <value>Bad destination</value>
   </data>
@@ -97,10 +94,10 @@
     <value>Invalid ICMP header</value>
   </data>
   <data name="StatusBadOption" xml:space="preserve">
-    <value>Invalid ICMP option</value>
+    <value>Bad option</value>
   </data>
   <data name="StatusBadRoute" xml:space="preserve">
-    <value>There is no valid route to destination</value>
+    <value>Bad route</value>
   </data>
   <data name="StatusDestinationHostUnreachable" xml:space="preserve">
     <value>Destination host unreachable</value>
@@ -127,7 +124,7 @@
     <value>ICMP error</value>
   </data>
   <data name="StatusNoResources" xml:space="preserve">
-    <value>Insufficient network resources</value>
+    <value>No resources</value>
   </data>
   <data name="StatusPacketTooBig" xml:space="preserve">
     <value>Packet too big</value>
@@ -145,10 +142,10 @@
     <value>Request timed out</value>
   </data>
   <data name="StatusTtlExpired" xml:space="preserve">
-    <value>TTL expired</value>
+    <value>TTL expired in transit</value>
   </data>
   <data name="StatusTtlReassemblyTimeExceeded" xml:space="preserve">
-    <value>TTL reassembly time exceeded</value>
+    <value>TTL expired during reassembly</value>
   </data>
   <data name="StatusUnknown" xml:space="preserve">
     <value>Unknown reason</value>
