@@ -46,6 +46,10 @@ namespace Pingt
         private const int ResponseTimeoutMin = 1;
         private const int ResponseTimeoutMax = int.MaxValue;
 
+        private const int HelpLineWidth = 79;
+        private const int HelpIndent = 4;
+        private const int HelpNameWidth = 16;
+
         private const string ArgResolveHostName = "-a";
         private const string ArgTtl = "-i";
         private const string ArgSendBufferSize = "-l";
@@ -1248,48 +1252,66 @@ namespace Pingt
             WriteLine($"{Environment.NewLine}{Strings.HelpUsage} pingt [options] {ArgTargetName}[{RangeDelimiter}range|{CountDelimiter}count]");
             WriteLine();
             WriteLine(Strings.HelpOptions);
-            WriteWithColor("    -a               ", ColorInfo);
-            WriteLine(Strings.HelpResolveHostName);
-
-            WriteWithColor($"    -i TTL           ", ColorInfo);
-            WriteLine(Strings.HelpTtl);
-            WriteWithColor($"    -l size          ", ColorInfo);
-            WriteLine(Strings.HelpSendBufferSize);
-            WriteWithColor($"    -n count         ", ColorInfo);
-            WriteLine(Strings.HelpEchoRequestCount);
-            WriteWithColor($"    -o <output_file> ", ColorInfo);
-            WriteLine(Strings.HelpOutputFile);
-            WriteWithColor($"    -w timeout       ", ColorInfo);
-            WriteLine(Strings.HelpResponseTimeout);
-            WriteWithColor($"    -4               ", ColorInfo);
-            WriteLine(Strings.HelpForceIPv4);
-            WriteWithColor($"    -6               ", ColorInfo);
-            WriteLine(Strings.HelpForceIPv6);
-            WriteWithColor($"    -v               ", ColorInfo);
-            WriteLine(Strings.HelpVersion);
-            WriteWithColor($"    -h, --help, /?   ", ColorInfo);
-            WriteLine(Strings.HelpHelp);
+            WriteHelpEntry("-a", Strings.HelpResolveHostName);
+            WriteHelpEntry("-i TTL", Strings.HelpTtl);
+            WriteHelpEntry("-l size", Strings.HelpSendBufferSize);
+            WriteHelpEntry("-n count", Strings.HelpEchoRequestCount);
+            WriteHelpEntry("-o <output_file>", Strings.HelpOutputFile);
+            WriteHelpEntry("-w timeout", Strings.HelpResponseTimeout);
+            WriteHelpEntry("-4", Strings.HelpForceIPv4);
+            WriteHelpEntry("-6", Strings.HelpForceIPv6);
+            WriteHelpEntry("-v", Strings.HelpVersion);
+            WriteHelpEntry("-h, --help, /?", Strings.HelpHelp);
             WriteLine();
             WriteLine(string.Format(Strings.HelpTargetNameModifiers, MaxParallelPingHosts));
-            WriteWithColor($"    {RangeDelimiter}range          ", ColorInfo);
-            WriteLine(Strings.HelpRange);
+            WriteHelpEntry($"{RangeDelimiter}range", Strings.HelpRange);
             WriteLine($"                       host01{RangeDelimiter}03     -> host01, host02, host03");
             WriteLine($"                       192.168.1.1{RangeDelimiter}3 -> 192.168.1.1, 192.168.1.2, 192.168.1.3");
             WriteLine($"                       FE80::FFFD{RangeDelimiter}FF -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
             WriteLine();
-            WriteWithColor($"    {CountDelimiter}count           ", ColorInfo);
-            WriteLine(Strings.HelpCount);
+            WriteHelpEntry($"{CountDelimiter}count", Strings.HelpCount);
             WriteLine($"                       host01{CountDelimiter}2       -> host01, host02, host03");
             WriteLine($"                       192.168.1.1{CountDelimiter}2  -> 192.168.1.1, 192.168.1.2, 192.168.1.3");
             WriteLine($"                       FE80::FFFD{CountDelimiter}2   -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
             WriteLine();
             WriteLine(Strings.HelpKeys);
-            WriteWithColor($"    {Strings.KeyCtrlBreak,-17}", ColorInfo);
-            WriteLine(Strings.HelpShowStatistics);
-            WriteWithColor($"    {Strings.KeyCtrlC,-17}", ColorInfo);
-            WriteLine(Strings.HelpStopPinging);
+            WriteHelpEntry(Strings.KeyCtrlBreak, Strings.HelpShowStatistics);
+            WriteHelpEntry(Strings.KeyCtrlC, Strings.HelpStopPinging);
 
             Environment.Exit(0);
+        }
+
+        private static void WriteHelpEntry(string name, string description)
+        {
+            WriteWithColor($"{new string(' ', HelpIndent)}{name.PadRight(HelpNameWidth)} ", ColorInfo);
+            WriteLine(WrapHelpText(description, HelpIndent + HelpNameWidth + 1));
+        }
+
+        internal static string WrapHelpText(string text, int indent)
+        {
+            int width = HelpLineWidth - indent;
+            var lines = new List<string>();
+            var line = new StringBuilder();
+
+            foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (line.Length > 0 && line.Length + 1 + word.Length > width)
+                {
+                    lines.Add(line.ToString());
+                    line.Clear();
+                }
+
+                if (line.Length > 0)
+                {
+                    line.Append(' ');
+                }
+
+                line.Append(word);
+            }
+
+            lines.Add(line.ToString());
+
+            return string.Join(Environment.NewLine + new string(' ', indent), lines);
         }
 
         private static void PrintStatisticInfo(long countSend, long countReceived, long countLost, long? roundTripTimeMin, long? roundTripTimeMax, long roundTripTimeSum,
