@@ -1,0 +1,144 @@
+# Pingt
+
+ping the way admins want it: every reply with a timestamp, outages with start and duration, several targets at
+once – right in the familiar Windows console.
+
+**Download and documentation:** https://www.speed-soft.de/go/pingt
+
+## Features
+
+- **Timestamp on every reply** with date, time and milliseconds, so you see exactly when a connection dropped.
+- **Runs continuously** until you press Ctrl+C, like `ping -t`.
+- **Outage analysis:** The statistics list every period with replies and every outage separately, with start,
+  end, duration and count.
+- **Several targets at once:** `server01..03`, `192.168.1.10..14` or `web01+3` open a separate window or Windows
+  Terminal tab for each target (up to 10).
+- **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
+  taskbar too.
+- **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
+  pinging several.
+- **Colored output:** green, yellow on losses, red on total failure.
+- **Familiar options:** `-a -i -l -n -w -4 -6` work as in the Windows `ping`.
+- **Single file:** a native executable, no .NET installation required.
+- **English and German**, following the Windows display language.
+
+## Installation
+
+Windows 10 and 11 (64-bit). After the installation, `pingt` is available in every new console window.
+
+| Method | Install | Update |
+|---|---|---|
+| WinGet | `winget install Speed-Soft.Pingt` | `winget upgrade Speed-Soft.Pingt` |
+| Chocolatey | `choco install pingt` | `choco upgrade pingt` |
+
+Portable: Download `pingt.exe` from https://www.speed-soft.de/go/pingt or directly in the console:
+
+```
+curl -L -o pingt.exe https://www.speed-soft.de/go/pingt-download
+```
+
+The SHA-256 checksum of every version is listed on the website.
+
+### Development builds
+
+Every commit on `main` is built and published automatically. These builds are unsigned and untested; SmartScreen
+or Smart App Control may warn about them or block them.
+
+```
+irm "https://www.speed-soft.de/go/pingt-install?channel=dev" | iex
+```
+
+The script installs `pingt.exe` to `%LOCALAPPDATA%\Programs\Pingt` and adds the folder to the user PATH.
+Portable: https://www.speed-soft.de/go/pingt-download?channel=dev
+
+To uninstall:
+
+```
+irm https://www.speed-soft.de/go/pingt-uninstall | iex
+```
+
+## Usage
+
+```
+pingt [options] target_name[..range|+count]
+```
+
+| Option | Description |
+|---|---|
+| `-a` | Resolve addresses to hostnames. |
+| `-i TTL` | Time To Live (default 128). |
+| `-l size` | Send buffer size (default 32, max. 65500). |
+| `-n count` | Number of echo requests to send (default: until Ctrl+C). |
+| `-o <output_file>` | Write the output to a file. Caution: An existing file is overwritten without prompting. |
+| `-w timeout` | Timeout in milliseconds to wait for each reply (default 4000). |
+| `-4` | Force using IPv4. |
+| `-6` | Force using IPv6. |
+| `-v` | Print version and exit. |
+| `-h`, `--help`, `/?` | Print help and exit. |
+
+Target name modifiers (optional, choose one, max. 10 hosts):
+
+| Modifier | Example | Pings |
+|---|---|---|
+| `..range` | `host01..03` | host01, host02, host03 |
+| | `192.168.1.1..3` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
+| | `FE80::FFFD..FF` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
+| `+count` | `host01+2` | host01, host02, host03 |
+| | `192.168.1.1+2` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
+| | `FE80::FFFD+2` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
+
+| Key | Action |
+|---|---|
+| Ctrl+Break | Show statistics and continue. |
+| Ctrl+C | Stop pinging. |
+
+## Examples
+
+| Command | Result |
+|---|---|
+| `pingt server01` | Runs continuously with timestamps until you press Ctrl+C. |
+| `pingt -o C:\Logs\router.txt 192.168.1.1` | Also writes a log to the file. |
+| `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
+| `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
+| `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
+| `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
+
+## Languages
+
+Pingt uses the Windows display language. Supported are English and German; every other language falls back to
+English. The texts are in `src/Pingt/Resources/Strings.resx` (English) and `Strings.de.resx` (German). A new
+language needs a translated `Strings.<culture>.resx` next to them.
+
+## Building from source
+
+Requirements:
+
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- For the native executable: Windows with the Visual Studio workload "Desktop development with C++" (or the
+  Build Tools for Visual Studio). Native AOT cannot build a Windows executable on Linux or macOS.
+
+Run the tests (also on Linux or macOS):
+
+```
+dotnet test src/Pingt.sln -c Release
+```
+
+Build the native executable:
+
+```
+dotnet publish src/Pingt/Pingt.csproj -c Release -r win-x64 -o publish/win-x64
+```
+
+The result is a single `pingt.exe`, including the German texts.
+
+## License
+
+Pingt is licensed under the [Mozilla Public License 2.0](LICENSE). You may use it privately and commercially and
+ship it with your own products. If you distribute a modified version, the source code of the modified Pingt files
+must remain available under the same license.
+
+## Links
+
+- [Website](https://www.speed-soft.de/go/pingt)
+- [Release notes](https://www.speed-soft.de/go/pingt-releasenotes)
+- [Contact](https://www.speed-soft.de/go/pingt-contact)
