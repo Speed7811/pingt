@@ -329,7 +329,10 @@ namespace Pingt
                         while (pingMaxCount == -1 || pingCount < pingMaxCount)
                         {
                             // Ping Execution
-                            Task<PingReply> pingTask = Task.Factory.StartNew<PingReply>(() => // I don't use the SendPingAsync because the cancellation (CTRL+C) is not immediately when SendPingAsync is used.
+                            // Ping.Send in its own task instead of SendPingAsync: on Windows a SendPingAsync task only completes
+                            // when the ping does (reply or timeout), even with a CancellationToken. WaitAny below therefore also
+                            // waits for CTRL+C and CTRL+BREAK and reacts at once, leaving the running ping behind.
+                            Task<PingReply> pingTask = Task.Factory.StartNew<PingReply>(() =>
                             {
                                 return ping.Send(destinationIP.ToString(), timeout, buffer, options);
                             });
