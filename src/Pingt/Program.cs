@@ -1560,7 +1560,7 @@ namespace Pingt
 
             if (parent == null)
             {
-                return default(ParentProcessType);
+                return ParentProcessType.IsOther;
             }
 
             parentProcesses.Add(parent);
