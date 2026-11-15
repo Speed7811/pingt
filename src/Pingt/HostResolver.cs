@@ -56,7 +56,7 @@ namespace Pingt
                         else if (addrInfo.ai_family == AF_INET6) // IPv6 Address
                         {
                             SockAddrIn6 iPv6 = Marshal.PtrToStructure<SockAddrIn6>(addrInfo.ai_addr);
-                            var iPv6Address = new System.Net.IPAddress(iPv6.GetAddressBytes());
+                            var iPv6Address = new System.Net.IPAddress(iPv6.GetAddressBytes(), iPv6.sin6_scope_id);
                             addressList.Add(iPv6Address);
                         }
 

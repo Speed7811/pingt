@@ -113,6 +113,15 @@ namespace Pingt.Tests
         }
 
         [Theory]
+        [InlineData("fe80::1%12..3", "fe80::1%12", "fe80::2%12", "fe80::3%12")]
+        [InlineData("fe80::1%12..fe80::3", "fe80::1%12", "fe80::2%12", "fe80::3%12")]
+        [InlineData("fe80::1%12+2", "fe80::1%12", "fe80::2%12", "fe80::3%12")]
+        public void KeepsZoneOfStartAddress(string pattern, params string[] expected)
+        {
+            Assert.Equal(expected, Program.ExpandHosts(pattern));
+        }
+
+        [Theory]
         [InlineData("1.2.3.4..999")]
         [InlineData("1.2.3.4..256")]
         [InlineData("1.2.3.4..3.256")]

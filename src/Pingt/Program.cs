@@ -768,7 +768,7 @@ namespace Pingt
                     // Endpart: Either a full IP or a partial end part
                     if (IPAddressParser.TryParseStrict(endPart, ref endIP))
                     {
-                        hosts.AddRange(GenerateIPRange(startBytes, endIP.GetAddressBytes(), MaxParallelPingHosts)); // Full IP
+                        hosts.AddRange(GenerateIPRange(startBytes, endIP.GetAddressBytes(), MaxParallelPingHosts, GetScopeId(startIP))); // Full IP
                     }
                     else
                     {
@@ -795,7 +795,7 @@ namespace Pingt
                                             endBytes[endBytes.Length - matches.Count + index] = value;
                                         }
 
-                                        hosts.AddRange(GenerateIPRange(startBytes, endBytes, MaxParallelPingHosts));
+                                        hosts.AddRange(GenerateIPRange(startBytes, endBytes, MaxParallelPingHosts, GetScopeId(startIP)));
                                     }
                                     else
                                     {
@@ -837,7 +837,7 @@ namespace Pingt
                                             endBytes[blockIndex * 2 + 1] = (byte)(blockValue & 0xFF);
                                         }
 
-                                        hosts.AddRange(GenerateIPRange(startBytes, endBytes, MaxParallelPingHosts));
+                                        hosts.AddRange(GenerateIPRange(startBytes, endBytes, MaxParallelPingHosts, GetScopeId(startIP)));
                                     }
                                     else
                                     {
@@ -913,7 +913,7 @@ namespace Pingt
                             throw new ParameterException(string.Format(Strings.CountTooLarge, MaxParallelPingHosts));
                         }
 
-                        hosts.AddRange(GenerateIPRange(startIP.GetAddressBytes(), (int)count));
+                        hosts.AddRange(GenerateIPRange(startIP.GetAddressBytes(), (int)count, GetScopeId(startIP)));
                     }
                     else
                     {
@@ -961,7 +961,7 @@ namespace Pingt
             return hosts;
         }
 
-        private static List<string> GenerateIPRange(byte[] startBytes, byte[] endBytes, int maxCount)
+        private static List<string> GenerateIPRange(byte[] startBytes, byte[] endBytes, int maxCount, long scopeId)
         {
             var result = new List<string>();
             var current = (byte[])startBytes.Clone();
@@ -982,21 +982,21 @@ namespace Pingt
                     throw new ParameterException(string.Format(Strings.RangeTooLarge, maxCount));
                 }
 
-                result.Add(new System.Net.IPAddress(current).ToString());
+                result.Add(CreateIPAddress(current, scopeId).ToString());
             }
             while (IncrementIP(ref current) && CompareBytes(current, endBytes) <= 0);
 
             return result;
         }
 
-        private static List<string> GenerateIPRange(byte[] startBytes, int count)
+        private static List<string> GenerateIPRange(byte[] startBytes, int count, long scopeId)
         {
             var result = new List<string>();
             var current = (byte[])startBytes.Clone();
 
             for (int index = 0; index <= count; index++)
             {
-                result.Add(new System.Net.IPAddress(current).ToString());
+                result.Add(CreateIPAddress(current, scopeId).ToString());
 
                 if (!IncrementIP(ref current))
                 {
@@ -1005,6 +1005,16 @@ namespace Pingt
             }
 
             return result;
+        }
+
+        private static long GetScopeId(System.Net.IPAddress address)
+        {
+            return address.AddressFamily == AddressFamily.InterNetworkV6 ? address.ScopeId : 0;
+        }
+
+        private static System.Net.IPAddress CreateIPAddress(byte[] bytes, long scopeId)
+        {
+            return bytes.Length == 16 ? new System.Net.IPAddress(bytes, scopeId) : new System.Net.IPAddress(bytes);
         }
 
         private static int CompareBytes(byte[] a, byte[] b)
