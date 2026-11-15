@@ -400,7 +400,7 @@ namespace Pingt
                                             string replyAddress = null;
                                             if (hostNameResolved && pingReply.Address != null)
                                             {
-                                                replyAddress = $"{pingReply.Address}";
+                                                replyAddress = $"{WithScopeIdOf(pingReply.Address, destinationIP)}";
                                             }
                                             else
                                             {
@@ -1046,14 +1046,9 @@ namespace Pingt
             return carry == 0;
         }
 
-        private static string GetReplyIPAddress(PingReply pingReply)
+        private static System.Net.IPAddress WithScopeIdOf(System.Net.IPAddress address, System.Net.IPAddress destination)
         {
-            if (pingReply != null && pingReply.Address != null)
-            {
-                return pingReply.Address.ToString();
-            }
-
-            return string.Empty;
+            return address.IsIPv6LinkLocal ? new System.Net.IPAddress(address.GetAddressBytes(), destination.ScopeId) : address;
         }
 
         internal static string GetPercentageLossText(long countSend, long countLost)
