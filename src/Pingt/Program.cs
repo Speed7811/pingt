@@ -400,7 +400,9 @@ namespace Pingt
                                             string replyAddress = null;
                                             if (hostNameResolved && pingReply.Address != null)
                                             {
-                                                replyAddress = $"{WithScopeIdOf(pingReply.Address, destinationIP)}";
+                                                replyAddress = pingReply.Address.IsIPv6LinkLocal
+                                                    ? $"{new System.Net.IPAddress(pingReply.Address.GetAddressBytes(), destinationIP.ScopeId)}"
+                                                    : $"{pingReply.Address}";
                                             }
                                             else
                                             {
@@ -1046,11 +1048,6 @@ namespace Pingt
             return carry == 0;
         }
 
-        private static System.Net.IPAddress WithScopeIdOf(System.Net.IPAddress address, System.Net.IPAddress destination)
-        {
-            return address.IsIPv6LinkLocal ? new System.Net.IPAddress(address.GetAddressBytes(), destination.ScopeId) : address;
-        }
-
         internal static string GetPercentageLossText(long countSend, long countLost)
         {
             double percentageLoss = Math.Round((double)(countLost * 100) / countSend, 2, MidpointRounding.AwayFromZero);
@@ -1585,7 +1582,7 @@ namespace Pingt
             while (true);
 
             ParentProcessType result = ParentProcessType.IsOther;
-            bool? isWindows11 = null;
+            bool isWindows11 = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
 
             foreach (Process process in parentProcesses)
             {
@@ -1595,12 +1592,7 @@ namespace Pingt
                 }
                 else if (string.Equals(process.ProcessName, "cmd", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (isWindows11 == null)
-                    {
-                        isWindows11 = IsWindows11();
-                    }
-
-                    if (isWindows11 == true)
+                    if (isWindows11)
                     {
                         return ParentProcessType.IsWindowsTerminal;
                     }
@@ -1664,11 +1656,6 @@ namespace Pingt
             }
 
             return null;
-        }
-
-        private static bool IsWindows11()
-        {
-            return OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
         }
 
         private const uint TH32CS_SNAPPROCESS = 0x00000002;
