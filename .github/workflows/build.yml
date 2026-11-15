@@ -71,11 +71,15 @@ jobs:
           $windowsPing = & { $PSNativeCommandUseErrorActionPreference = $false; ping -n 1 -6 $env:COMPUTERNAME | Out-String }
           $windowsPing
           if ($windowsPing -match '\[([0-9a-f:]+%\d+)\]') {
-            $zonedAddress = [regex]::Escape($Matches[1])
+            $linkLocalAddress = $Matches[1]
+            $zonedAddress = [regex]::Escape($linkLocalAddress)
             $zoned = & $exe -n 1 -6 $env:COMPUTERNAME | Out-String
             $zoned
             if ($zoned -notmatch "\[$zonedAddress\]") { throw "-6 $env:COMPUTERNAME lost the zone in the header: $zoned" }
             if ($zoned -notmatch "Reply from ${zonedAddress}:") { throw "-6 $env:COMPUTERNAME lost the zone in the reply line: $zoned" }
+            $direct = & $exe -n 1 $linkLocalAddress | Out-String
+            $direct
+            if ($direct -notmatch "Reply from ${zonedAddress}:") { throw "$linkLocalAddress got no reply or lost the zone: $direct" }
           } else {
             Write-Output "::notice title=Zone test skipped::ping -6 $env:COMPUTERNAME shows no link-local address with a zone"
           }
