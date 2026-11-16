@@ -1439,7 +1439,7 @@ namespace Pingt
         private static void StartTerminalSubProcesses(IEnumerable<string> hosts, ArgumentCollection args)
         {
             Process currentProcess = Process.GetCurrentProcess();
-            ParentProcessType parentProcessType = GetParentConsoleProcess(currentProcess.Id);
+            ParentProcessType parentProcessType = GetParentConsoleProcess(currentProcess);
 
             foreach (string host in hosts)
             {
@@ -1552,11 +1552,11 @@ namespace Pingt
             }
         }
 
-        private static ParentProcessType GetParentConsoleProcess(int pid)
+        private static ParentProcessType GetParentConsoleProcess(Process currentProcess)
         {
             var parentProcesses = new List<Process>();
 
-            Process parent = GetParentProcess(pid);
+            Process parent = GetParentProcess(currentProcess);
 
             if (parent == null)
             {
@@ -1569,7 +1569,7 @@ namespace Pingt
             Process lastParent = parent;
             do
             {
-                Process nextParent = GetParentProcess(lastParent.Id);
+                Process nextParent = GetParentProcess(lastParent);
                 if (nextParent == null)
                 {
                     break;
@@ -1616,7 +1616,7 @@ namespace Pingt
             return result;
         }
 
-        private static Process GetParentProcess(int pid)
+        private static Process GetParentProcess(Process child)
         {
             try
             {
@@ -1635,11 +1635,13 @@ namespace Pingt
                     bool hasEntry = Process32FirstW(snapshotHandle, ref processEntry);
                     while (hasEntry)
                     {
-                        if (processEntry.th32ProcessID == (uint)pid)
+                        if (processEntry.th32ProcessID == (uint)child.Id)
                         {
                             var parentId = (int)processEntry.th32ParentProcessID;
 
-                            return Process.GetProcessById(parentId);
+                            Process parentProcess = Process.GetProcessById(parentId);
+
+                            return parentProcess.StartTime < child.StartTime ? parentProcess : null;
                         }
 
                         hasEntry = Process32NextW(snapshotHandle, ref processEntry);
