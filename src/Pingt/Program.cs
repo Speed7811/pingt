@@ -1554,48 +1554,29 @@ namespace Pingt
 
         private static ParentProcessType GetParentConsoleProcess(Process currentProcess)
         {
-            var parentProcesses = new List<Process>();
+            var parentProcessNames = new List<string>();
+            Dictionary<int, ProcessSnapshotEntry> processes = GetProcessSnapshot();
 
-            Process parent = GetParentProcess(currentProcess);
-
-            if (parent == null)
-            {
-                return ParentProcessType.IsOther;
-            }
-
-            parentProcesses.Add(parent);
+            int childId = currentProcess.Id;
+            DateTime childStartTime = currentProcess.StartTime.ToUniversalTime();
 
             // While the parent process exists -> get its parent
-            Process lastParent = parent;
-            do
+            while (processes.TryGetValue(childId, out ProcessSnapshotEntry child)
+                && processes.TryGetValue(child.ParentProcessId, out ProcessSnapshotEntry parent)
+                && TryGetStartTime(child.ParentProcessId, out DateTime parentStartTime)
+                && parentStartTime < childStartTime)
             {
-                Process nextParent = GetParentProcess(lastParent);
-                if (nextParent == null)
-                {
-                    break;
-                }
+                parentProcessNames.Add(parent.ProcessName);
 
-                parentProcesses.Add(nextParent);
-
-                lastParent = nextParent;
+                childId = child.ParentProcessId;
+                childStartTime = parentStartTime;
             }
-            while (true);
 
             ParentProcessType result = ParentProcessType.IsOther;
             bool isWindows11 = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
 
-            foreach (Process process in parentProcesses)
+            foreach (string processName in parentProcessNames)
             {
-                string processName;
-                try
-                {
-                    processName = process.ProcessName;
-                }
-                catch (InvalidOperationException)
-                {
-                    continue;
-                }
-
                 if (string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
                 {
                     return ParentProcessType.IsWindowsTerminal;
@@ -1626,52 +1607,61 @@ namespace Pingt
             return result;
         }
 
-        private static Process GetParentProcess(Process child)
+        private static unsafe Dictionary<int, ProcessSnapshotEntry> GetProcessSnapshot()
+        {
+            var processes = new Dictionary<int, ProcessSnapshotEntry>();
+
+            IntPtr snapshotHandle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+
+            if (snapshotHandle == INVALID_HANDLE_VALUE)
+            {
+                return processes;
+            }
+
+            try
+            {
+                var processEntry = new ProcessEntry32W();
+                processEntry.dwSize = (uint)Marshal.SizeOf<ProcessEntry32W>();
+
+                bool hasEntry = Process32FirstW(snapshotHandle, ref processEntry);
+                while (hasEntry)
+                {
+                    string exeFile = new string((char*)processEntry.szExeFile);
+
+                    processes[(int)processEntry.th32ProcessID] = new ProcessSnapshotEntry((int)processEntry.th32ParentProcessID, Path.GetFileNameWithoutExtension(exeFile));
+
+                    hasEntry = Process32NextW(snapshotHandle, ref processEntry);
+                }
+            }
+            finally
+            {
+                CloseHandle(snapshotHandle);
+            }
+
+            return processes;
+        }
+
+        private static bool TryGetStartTime(int processId, out DateTime startTime)
         {
             try
             {
-                IntPtr snapshotHandle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+                using Process process = Process.GetProcessById(processId);
 
-                if (snapshotHandle == INVALID_HANDLE_VALUE)
-                {
-                    return null;
-                }
+                startTime = process.StartTime.ToUniversalTime();
 
-                try
-                {
-                    var processEntry = new ProcessEntry32W();
-                    processEntry.dwSize = (uint)Marshal.SizeOf<ProcessEntry32W>();
-
-                    bool hasEntry = Process32FirstW(snapshotHandle, ref processEntry);
-                    while (hasEntry)
-                    {
-                        if (processEntry.th32ProcessID == (uint)child.Id)
-                        {
-                            var parentId = (int)processEntry.th32ParentProcessID;
-
-                            Process parentProcess = Process.GetProcessById(parentId);
-
-                            DateTime parentStartTime = parentProcess.StartTime.ToUniversalTime();
-                            DateTime childStartTime = child.StartTime.ToUniversalTime();
-
-                            return parentStartTime < childStartTime ? parentProcess : null;
-                        }
-
-                        hasEntry = Process32NextW(snapshotHandle, ref processEntry);
-                    }
-                }
-                finally
-                {
-                    CloseHandle(snapshotHandle);
-                }
+                return true;
             }
             catch (Exception)
             {
                 // Parent process has already exited
             }
 
-            return null;
+            startTime = default;
+
+            return false;
         }
+
+        private readonly record struct ProcessSnapshotEntry(int ParentProcessId, string ProcessName);
 
         private const uint TH32CS_SNAPPROCESS = 0x00000002;
         private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
