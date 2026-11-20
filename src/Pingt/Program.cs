@@ -1651,7 +1651,10 @@ namespace Pingt
 
                             Process parentProcess = Process.GetProcessById(parentId);
 
-                            return parentProcess.StartTime < child.StartTime ? parentProcess : null;
+                            DateTime parentStartTime = parentProcess.StartTime.ToUniversalTime();
+                            DateTime childStartTime = child.StartTime.ToUniversalTime();
+
+                            return parentStartTime < childStartTime ? parentProcess : null;
                         }
 
                         hasEntry = Process32NextW(snapshotHandle, ref processEntry);
