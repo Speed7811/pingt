@@ -1586,11 +1586,21 @@ namespace Pingt
 
             foreach (Process process in parentProcesses)
             {
-                if (string.Equals(process.ProcessName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
+                string processName;
+                try
+                {
+                    processName = process.ProcessName;
+                }
+                catch (InvalidOperationException)
+                {
+                    continue;
+                }
+
+                if (string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
                 {
                     return ParentProcessType.IsWindowsTerminal;
                 }
-                else if (string.Equals(process.ProcessName, "cmd", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(processName, "cmd", StringComparison.OrdinalIgnoreCase))
                 {
                     if (isWindows11)
                     {
@@ -1604,7 +1614,7 @@ namespace Pingt
                         }
                     }
                 }
-                else if (string.Equals(process.ProcessName, "explorer", StringComparison.OrdinalIgnoreCase))
+                else if (string.Equals(processName, "explorer", StringComparison.OrdinalIgnoreCase))
                 {
                     if (result != ParentProcessType.IsCmd)
                     {
