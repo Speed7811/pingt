@@ -196,20 +196,11 @@ namespace Pingt
                     {
                         try
                         {
-                            HostEntry dnsHostEntry = HostResolver.GetHostEntry(destination, args.IsSet(ArgumentType.ForceIPv6));
-
-                            if (args.IsSet(ArgumentType.ForceIPv4))
-                            {
-                                destinationIP = dnsHostEntry.AddressList.Where(ipAddress => ipAddress.AddressFamily == global::System.Net.Sockets.AddressFamily.InterNetwork).First();
-                            }
-                            else if (args.IsSet(ArgumentType.ForceIPv6))
-                            {
-                                destinationIP = dnsHostEntry.AddressList.Where(ipAddress => ipAddress.AddressFamily == global::System.Net.Sockets.AddressFamily.InterNetworkV6).First();
-                            }
-                            else
-                            {
-                                destinationIP = dnsHostEntry.AddressList.First();
-                            }
+                            AddressFamily addressFamily = args.IsSet(ArgumentType.ForceIPv4) ? AddressFamily.InterNetwork
+                                : args.IsSet(ArgumentType.ForceIPv6) ? AddressFamily.InterNetworkV6
+                                : AddressFamily.Unspecified;
+                            System.Net.IPHostEntry dnsHostEntry = HostResolver.GetHostEntry(destination, addressFamily);
+                            destinationIP = dnsHostEntry.AddressList.First();
 
                             destination = dnsHostEntry.HostName; // Because of CNAME-Entries in DNS
 
