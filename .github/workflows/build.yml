@@ -123,7 +123,7 @@ jobs:
               '--header', 'Content-Type: application/octet-stream'
               '--header', "Authorization: Bearer $env:UPLOAD_TOKEN"
               '--header', "X-Version: $version"
-              '--header', "X-File-Name: $(Split-Path -Leaf $exe)"
+              '--header', "X-Filename: $(Split-Path -Leaf $exe)"
               '--header', "X-Content-SHA256: $hash"
               '--output', $response, '--write-out', '%{http_code}'
               $env:UPLOAD_URL
