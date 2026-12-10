@@ -3,7 +3,7 @@
 ping the way admins want it: every reply with a timestamp, outages with start and duration, several targets at
 once – right in the familiar Windows console.
 
-**Download and documentation:** https://www.speed-soft.de/go/pingt
+**Website and download:** https://www.speed-soft.de/go/pingt
 
 ## Features
 
