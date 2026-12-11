@@ -108,8 +108,11 @@ namespace Pingt
             }
             else
             {
-                Console.OutputEncoding = Encoding.UTF8;
-                outputEncoding = new UTF8Encoding(false);
+                // Encoding.Unicode makes .NET write with WriteConsoleW, so the console code page stays unchanged.
+                // Encoding.UTF8 would switch the whole console to code page 65001 and .NET does not restore it on exit,
+                // which breaks the redirected output of later runs in Windows PowerShell 5.1.
+                Console.OutputEncoding = Encoding.Unicode;
+                outputEncoding = new UnicodeEncoding(false, false);
             }
 
             using (StreamWriter bufferOutput = new StreamWriter(Console.OpenStandardOutput(1024), outputEncoding))
