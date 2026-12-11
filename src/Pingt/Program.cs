@@ -104,8 +104,7 @@ namespace Pingt
 
             if (Console.IsOutputRedirected)
             {
-                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-                outputEncoding = Console.OutputEncoding;
+                outputEncoding = ConsoleCodePageEncoding.Create();
             }
             else
             {
