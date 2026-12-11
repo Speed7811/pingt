@@ -100,9 +100,20 @@ namespace Pingt
 
         public static void Main()
         {
-            Console.OutputEncoding = Encoding.UTF8;
+            Encoding outputEncoding;
 
-            using (StreamWriter bufferOutput = new StreamWriter(Console.OpenStandardOutput(1024)))
+            if (Console.IsOutputRedirected)
+            {
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+                outputEncoding = Console.OutputEncoding;
+            }
+            else
+            {
+                Console.OutputEncoding = Encoding.UTF8;
+                outputEncoding = new UTF8Encoding(false);
+            }
+
+            using (StreamWriter bufferOutput = new StreamWriter(Console.OpenStandardOutput(1024), outputEncoding))
             {
                 Console.SetOut(bufferOutput);
 
