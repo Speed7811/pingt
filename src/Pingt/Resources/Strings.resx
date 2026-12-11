@@ -175,7 +175,7 @@
     <value>RTT Max.</value>
   </data>
   <data name="ColumnRttAverage" xml:space="preserve">
-    <value>RTT Ø</value>
+    <value>RTT Avg.</value>
   </data>
   <data name="NotAvailable" xml:space="preserve">
     <value>n/a</value>
