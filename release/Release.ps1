@@ -1,0 +1,207 @@
+[CmdletBinding()]
+param(
+    [switch]$SaveToken,
+    [string]$Repository = 'Speed7811/pingt',
+    [string]$Branch = 'main',
+    [string]$Workflow = 'build.yml',
+    [string]$ArtifactName = 'pingt-win-x64',
+    [string]$ProjectFile = 'src/Pingt/Pingt.csproj',
+    [string]$UploadUrl = 'https://api.speed-soft.de/v1/upload',
+    [string]$JsignVersion = '7.6',
+    [string]$JsignSha256 = '6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5',
+    [string]$JsignFolder = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\CodeSigning'),
+    [string]$TokenFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\Pingt\ReleaseUploadToken.dpapi'),
+    [string]$WorkFolder = (Join-Path ([System.IO.Path]::GetTempPath()) 'pingt-release')
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Exit-WithMessage([string]$Message) {
+    Write-Host $Message -ForegroundColor Red
+    exit 1
+}
+
+function Confirm-Step([string]$Question) {
+    $Answer = Read-Host -Prompt "$Question [y/N]"
+    if ($Answer -ne 'y') {
+        Exit-WithMessage 'Cancelled.'
+    }
+}
+
+function Invoke-GitHub {
+    $Output = & gh @args
+    if ($LASTEXITCODE -ne 0) {
+        Exit-WithMessage "Failed: gh $($args -join ' ')"
+    }
+    $Output -join "`n"
+}
+
+function Get-Sha256([string]$Path) {
+    (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+if ($SaveToken) {
+    $SecureToken = Read-Host -Prompt 'Upload token of the release channel' -AsSecureString
+    if ($SecureToken.Length -eq 0) {
+        Exit-WithMessage 'No token entered.'
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TokenFile) | Out-Null
+    $SecureToken | ConvertFrom-SecureString | Set-Content -LiteralPath $TokenFile -Encoding Ascii
+    Write-Host "Saved: $TokenFile"
+    exit 0
+}
+
+foreach ($Command in @('gh', 'java', 'curl.exe')) {
+    if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) {
+        Exit-WithMessage "Not found: $Command"
+    }
+}
+if (-not (Test-Path -LiteralPath $TokenFile)) {
+    Exit-WithMessage "No upload token saved, run first: Release.bat -SaveToken"
+}
+
+$Commit = Invoke-GitHub api "repos/$Repository/commits/$Branch" --jq '.sha'
+$ShortCommit = $Commit.Substring(0, 7)
+$Subject = (Invoke-GitHub api "repos/$Repository/commits/$Commit" --jq '.commit.message').Split("`n")[0]
+
+$Project = Invoke-GitHub api -H 'Accept: application/vnd.github.raw+json' "repos/$Repository/contents/$($ProjectFile)?ref=$Commit"
+if ($Project -notmatch '<Version>(\d+(\.\d+){0,3})</Version>') {
+    Exit-WithMessage "No version found in $ProjectFile."
+}
+$Version = $Matches[1]
+$Tag = "v$Version"
+$ExpectedVersion = "$Version+$ShortCommit"
+Write-Host "Release $Version from $ShortCommit $Subject"
+
+$Tags = Invoke-GitHub api "repos/$Repository/git/matching-refs/tags/$Tag" | ConvertFrom-Json
+$ExistingTag = $Tags | Where-Object ref -eq "refs/tags/$Tag"
+if ($ExistingTag) {
+    if ($ExistingTag.object.sha -ne $Commit) {
+        Exit-WithMessage "$Tag already points to $($ExistingTag.object.sha), not to $Branch ($Commit)."
+    }
+    Write-Host "$Tag already points to $ShortCommit."
+} else {
+    Confirm-Step "Create tag $Tag on $($ShortCommit)?"
+    Invoke-GitHub api "repos/$Repository/git/refs" -f "ref=refs/tags/$Tag" -f "sha=$Commit" | Out-Null
+}
+
+$Runs = Invoke-GitHub run list -R $Repository --workflow $Workflow --commit $Commit --limit 20 --json 'databaseId,headBranch,conclusion' | ConvertFrom-Json
+$Run = $Runs | Where-Object { $_.headBranch -eq $Tag -and $_.conclusion -eq 'success' } | Select-Object -First 1
+if ($Run) {
+    $RunId = $Run.databaseId
+    Write-Host "Using the successful build run $RunId."
+} else {
+    $KnownRunIds = @($Runs | ForEach-Object { $_.databaseId })
+    Invoke-GitHub workflow run $Workflow -R $Repository --ref $Tag | Out-Null
+    $RunId = $null
+    for ($Attempt = 0; $Attempt -lt 30 -and -not $RunId; $Attempt++) {
+        Start-Sleep -Seconds 4
+        $Runs = Invoke-GitHub run list -R $Repository --workflow $Workflow --commit $Commit --limit 20 --json 'databaseId,headBranch,conclusion' | ConvertFrom-Json
+        $Run = $Runs | Where-Object { $KnownRunIds -notcontains $_.databaseId } | Select-Object -First 1
+        if ($Run) {
+            $RunId = $Run.databaseId
+        }
+    }
+    if (-not $RunId) {
+        Exit-WithMessage "The build run for $Tag did not start."
+    }
+    & gh run watch $RunId -R $Repository --exit-status --interval 15
+    if ($LASTEXITCODE -ne 0) {
+        Exit-WithMessage "Build run failed: https://github.com/$Repository/actions/runs/$RunId"
+    }
+}
+
+$Folder = Join-Path $WorkFolder $Version
+if (Test-Path -LiteralPath $Folder) {
+    Remove-Item -LiteralPath $Folder -Recurse -Force
+}
+New-Item -ItemType Directory -Force -Path $Folder | Out-Null
+Invoke-GitHub run download $RunId -R $Repository -n $ArtifactName -D $Folder | Out-Null
+
+$Exe = Join-Path $Folder 'pingt.exe'
+$ChecksumFile = Join-Path $Folder 'pingt.exe.sha256'
+foreach ($File in @($Exe, $ChecksumFile)) {
+    if (-not (Test-Path -LiteralPath $File)) {
+        Exit-WithMessage "Not found: $File"
+    }
+}
+$BuildHash = Get-Sha256 $Exe
+$ExpectedBuildHash = ((Get-Content -LiteralPath $ChecksumFile -Raw).Trim() -split '\s+')[0]
+if ($BuildHash -ne $ExpectedBuildHash) {
+    Exit-WithMessage "Checksum mismatch: $BuildHash instead of $ExpectedBuildHash"
+}
+$ExeVersion = ((& $Exe -v) | Out-String).Trim().TrimStart('v')
+if ($ExeVersion -ne $ExpectedVersion) {
+    Exit-WithMessage "pingt -v shows $ExeVersion instead of $ExpectedVersion."
+}
+if ((Get-AuthenticodeSignature -LiteralPath $Exe).Status -ne 'NotSigned') {
+    Exit-WithMessage "Already signed: $Exe"
+}
+
+$JsignJar = Join-Path $JsignFolder "jsign-$JsignVersion.jar"
+if (-not (Test-Path -LiteralPath $JsignJar)) {
+    New-Item -ItemType Directory -Force -Path $JsignFolder | Out-Null
+    $JsignDownload = "$JsignJar.download"
+    & curl.exe --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --output $JsignDownload "https://github.com/ebourg/jsign/releases/download/$JsignVersion/jsign-$JsignVersion.jar"
+    if ($LASTEXITCODE -ne 0) {
+        Exit-WithMessage "Download of jsign $JsignVersion failed."
+    }
+    $JsignDownloadHash = Get-Sha256 $JsignDownload
+    if ($JsignDownloadHash -ne $JsignSha256) {
+        Remove-Item -LiteralPath $JsignDownload
+        Exit-WithMessage "Download of jsign $JsignVersion has the checksum $JsignDownloadHash instead of $JsignSha256."
+    }
+    Move-Item -LiteralPath $JsignDownload -Destination $JsignJar
+}
+if ((Get-Sha256 $JsignJar) -ne $JsignSha256) {
+    Exit-WithMessage "Unexpected checksum: $JsignJar"
+}
+
+& (Join-Path $PSScriptRoot 'Sign.ps1') -JsignJar $JsignJar -Files $Exe
+if ($LASTEXITCODE -ne 0) {
+    Exit-WithMessage 'Signing failed.'
+}
+if ((Get-AuthenticodeSignature -LiteralPath $Exe).Status -ne 'Valid') {
+    Exit-WithMessage "Signature not valid: $Exe"
+}
+
+$SignedHash = Get-Sha256 $Exe
+Write-Host ''
+Write-Host "Version: $ExpectedVersion"
+Write-Host "File:    $Exe"
+Write-Host ('Size:    {0:N0} bytes' -f (Get-Item -LiteralPath $Exe).Length)
+Write-Host "SHA256:  $SignedHash"
+Confirm-Step "Upload to the release channel ($UploadUrl)?"
+
+$Response = Join-Path $Folder 'upload-response.json'
+$SecureToken = Get-Content -LiteralPath $TokenFile | ConvertTo-SecureString
+$CurlArguments = @(
+    '--silent', '--show-error', '--proto', '=https',
+    '--request', 'PUT', '--data-binary', "@$Exe",
+    '--header', 'Content-Type: application/octet-stream',
+    '--header', "Authorization: Bearer $([System.Net.NetworkCredential]::new('', $SecureToken).Password)",
+    '--header', "X-Version: $ExpectedVersion",
+    '--header', "X-Filename: $(Split-Path -Leaf $Exe)",
+    '--header', "X-Content-SHA256: $SignedHash",
+    '--output', $Response, '--write-out', '%{http_code}',
+    $UploadUrl
+)
+try {
+    $Status = & curl.exe @CurlArguments
+} finally {
+    $CurlArguments = $null
+}
+if (Test-Path -LiteralPath $Response) {
+    Get-Content -LiteralPath $Response
+    Write-Host ''
+}
+if ($Status -ne '201') {
+    Exit-WithMessage "Upload failed with HTTP status $Status, details in the CMS log."
+}
+
+$Result = Get-Content -LiteralPath $Response -Raw | ConvertFrom-Json
+if ($Result.status -eq 'draft') {
+    Write-Host "Uploaded as draft: add the release notes in the CMS and publish $Version there." -ForegroundColor Green
+} else {
+    Write-Host "Uploaded and published: $($Result.file)" -ForegroundColor Green
+}
