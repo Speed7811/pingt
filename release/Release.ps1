@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$SaveToken,
+    [switch]$PackagesOnly,
     [string]$Repository = 'Speed7811/pingt',
     [string]$Branch = 'main',
     [string]$Workflow = 'build.yml',
@@ -11,6 +12,10 @@ param(
     [string]$JsignSha256 = '6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5',
     [string]$JsignFolder = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\CodeSigning'),
     [string]$TokenFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\Pingt\ReleaseUploadToken.dpapi'),
+    [string]$WingetTemplateFolder = 'packaging/winget',
+    [string]$WingetPackageIdentifier = 'Speed-Soft.Pingt',
+    [string]$ChocolateyTemplateFolder = 'packaging/chocolatey',
+    [string]$ChocolateyPushSource = 'https://push.chocolatey.org/',
     [string]$WorkFolder = (Join-Path ([System.IO.Path]::GetTempPath()) 'pingt-release')
 )
 
@@ -21,9 +26,12 @@ function Exit-WithMessage([string]$Message) {
     exit 1
 }
 
+function Test-Confirmation([string]$Question) {
+    (Read-Host -Prompt "$Question [y/N]") -eq 'y'
+}
+
 function Confirm-Step([string]$Question) {
-    $Answer = Read-Host -Prompt "$Question [y/N]"
-    if ($Answer -ne 'y') {
+    if (-not (Test-Confirmation $Question)) {
         Exit-WithMessage 'Cancelled.'
     }
 }
@@ -40,6 +48,90 @@ function Get-Sha256([string]$Path) {
     (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
+function Get-TagCommit([string]$Tag) {
+    $Refs = Invoke-GitHub api "repos/$Repository/git/matching-refs/tags/$Tag" | ConvertFrom-Json
+    $TagRef = $Refs | Where-Object ref -eq "refs/tags/$Tag"
+    if ($TagRef) {
+        $TagRef.object.sha
+    }
+}
+
+function Save-PackageFiles([string]$TemplateFolder, [string]$Destination, [hashtable]$Values) {
+    $Tree = Invoke-GitHub api "repos/$Repository/git/trees/$($Commit)?recursive=1" | ConvertFrom-Json
+    if ($Tree.truncated) {
+        Exit-WithMessage "The file list of $Commit is incomplete."
+    }
+    $Entries = @($Tree.tree | Where-Object { $_.type -eq 'blob' -and $_.path.StartsWith("$TemplateFolder/") })
+    if ($Entries.Count -eq 0) {
+        Exit-WithMessage "No templates in $TemplateFolder at $Commit."
+    }
+    foreach ($Entry in $Entries) {
+        $Content = Invoke-GitHub api "repos/$Repository/git/blobs/$($Entry.sha)" --jq '.content'
+        $Text = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String(($Content -replace '\s', '')))
+        foreach ($Name in $Values.Keys) {
+            $Text = $Text.Replace("{$Name}", $Values[$Name])
+        }
+        if ($Text -match '\{(Version|Sha256)\}') {
+            Exit-WithMessage "Placeholder $($Matches[0]) left in $($Entry.path)."
+        }
+        $RelativePath = $Entry.path.Substring($TemplateFolder.Length + 1).Replace('/', '\')
+        $Target = Join-Path $Destination $RelativePath
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Target) | Out-Null
+        [System.IO.File]::WriteAllText($Target, $Text, [System.Text.UTF8Encoding]::new($false))
+    }
+}
+
+function New-Packages([string]$Sha256, [string]$PackageFolder) {
+    if (Test-Path -LiteralPath $PackageFolder) {
+        Remove-Item -LiteralPath $PackageFolder -Recurse -Force
+    }
+    $WingetFolder = Join-Path $PackageFolder 'winget'
+    $ChocolateyFolder = Join-Path $PackageFolder 'chocolatey'
+    Save-PackageFiles $WingetTemplateFolder $WingetFolder @{ Version = $Version; Sha256 = $Sha256.ToUpperInvariant() }
+    Save-PackageFiles $ChocolateyTemplateFolder $ChocolateyFolder @{ Version = $Version; Sha256 = $Sha256.ToLowerInvariant() }
+
+    & winget validate --manifest $WingetFolder | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        Exit-WithMessage "winget validate failed: $WingetFolder"
+    }
+    $Nuspec = Get-ChildItem -LiteralPath $ChocolateyFolder -Filter '*.nuspec' -Recurse | Select-Object -First 1
+    & choco pack $Nuspec.FullName --output-directory $ChocolateyFolder --limit-output | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        Exit-WithMessage "choco pack failed: $ChocolateyFolder"
+    }
+    [pscustomobject]@{
+        WingetFolder = $WingetFolder
+        ChocolateyPackage = (Get-ChildItem -LiteralPath $ChocolateyFolder -Filter '*.nupkg' | Select-Object -First 1).FullName
+    }
+}
+
+function Submit-Packages($Packages, [bool]$Published) {
+    Write-Host ''
+    Write-Host "winget:     $($Packages.WingetFolder)"
+    Write-Host "Chocolatey: $($Packages.ChocolateyPackage)"
+    if (-not $Published -and -not (Test-Confirmation "Published $Version in the CMS?")) {
+        Exit-WithMessage "Publish $Version in the CMS, then run: Release.bat -PackagesOnly"
+    }
+    if (Test-Confirmation "Submit $WingetPackageIdentifier $Version to winget?") {
+        $env:WINGET_CREATE_GITHUB_TOKEN = Invoke-GitHub auth token
+        try {
+            & wingetcreate submit --prtitle "New version: $WingetPackageIdentifier version $Version" $Packages.WingetFolder
+            $SubmitExitCode = $LASTEXITCODE
+        } finally {
+            Remove-Item -Path Env:WINGET_CREATE_GITHUB_TOKEN -ErrorAction SilentlyContinue
+        }
+        if ($SubmitExitCode -ne 0) {
+            Exit-WithMessage 'wingetcreate submit failed.'
+        }
+    }
+    if (Test-Confirmation "Push $(Split-Path -Leaf $Packages.ChocolateyPackage) to Chocolatey?") {
+        & choco push $Packages.ChocolateyPackage --source $ChocolateyPushSource
+        if ($LASTEXITCODE -ne 0) {
+            Exit-WithMessage 'choco push failed.'
+        }
+    }
+}
+
 if ($SaveToken) {
     $SecureToken = Read-Host -Prompt 'Upload token of the release channel' -AsSecureString
     if ($SecureToken.Length -eq 0) {
@@ -51,13 +143,25 @@ if ($SaveToken) {
     exit 0
 }
 
-foreach ($Command in @('gh', 'java', 'curl.exe')) {
+foreach ($Command in @('gh', 'java', 'curl.exe', 'winget', 'wingetcreate', 'choco')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) {
         Exit-WithMessage "Not found: $Command"
     }
 }
 if (-not (Test-Path -LiteralPath $TokenFile)) {
     Exit-WithMessage "No upload token saved, run first: Release.bat -SaveToken"
+}
+$ChocolateyApiKey = (& choco apikey list --source $ChocolateyPushSource --limit-output) -join "`n"
+if ($ChocolateyApiKey -notmatch '\(Authenticated\)') {
+    Exit-WithMessage "No Chocolatey API key for $ChocolateyPushSource, run first: choco apikey add --source $ChocolateyPushSource --key <API key>"
+}
+$GitHubUser = Invoke-GitHub api user --include
+if ($GitHubUser -notmatch '(?im)^X-Oauth-Scopes:[ \t]*(.*)$') {
+    Exit-WithMessage 'The gh login has no token scopes, wingetcreate needs a classic token or the OAuth login of gh.'
+}
+$GitHubScopes = @($Matches[1].Split(',') | ForEach-Object { $_.Trim() })
+if ($GitHubScopes -notcontains 'repo' -and $GitHubScopes -notcontains 'public_repo') {
+    Exit-WithMessage 'The gh login lacks the scope public_repo for the winget pull request, run: gh auth refresh --scopes public_repo'
 }
 
 $Commit = Invoke-GitHub api "repos/$Repository/commits/$Branch" --jq '.sha'
@@ -71,13 +175,36 @@ if ($Project -notmatch '<Version>(\d+(\.\d+){0,3})</Version>') {
 $Version = $Matches[1]
 $Tag = "v$Version"
 $ExpectedVersion = "$Version+$ShortCommit"
-Write-Host "Release $Version from $ShortCommit $Subject"
+$Folder = Join-Path $WorkFolder $Version
+$Exe = Join-Path $Folder 'pingt.exe'
+$Response = Join-Path $Folder 'upload-response.json'
 
-$Tags = Invoke-GitHub api "repos/$Repository/git/matching-refs/tags/$Tag" | ConvertFrom-Json
-$ExistingTag = $Tags | Where-Object ref -eq "refs/tags/$Tag"
-if ($ExistingTag) {
-    if ($ExistingTag.object.sha -ne $Commit) {
-        Exit-WithMessage "$Tag already points to $($ExistingTag.object.sha), not to $Branch ($Commit)."
+if ($PackagesOnly) {
+    foreach ($File in @($Exe, $Response)) {
+        if (-not (Test-Path -LiteralPath $File)) {
+            Exit-WithMessage "Not found: $File"
+        }
+    }
+    if ((Get-AuthenticodeSignature -LiteralPath $Exe).Status -ne 'Valid') {
+        Exit-WithMessage "Signature not valid: $Exe"
+    }
+    $Result = Get-Content -LiteralPath $Response -Raw | ConvertFrom-Json
+    if ($Result.sha256 -ne (Get-Sha256 $Exe)) {
+        Exit-WithMessage "$Exe is not the uploaded file."
+    }
+    Write-Host "Packages of $Version with the uploaded file $($Result.sha256)"
+    $Packages = New-Packages $Result.sha256 (Join-Path $Folder 'packages')
+    Submit-Packages $Packages ($Result.status -ne 'draft')
+    exit 0
+}
+
+Write-Host "Release $Version from $ShortCommit $Subject"
+New-Packages ('0' * 64) (Join-Path $WorkFolder "$Version-check") | Out-Null
+
+$TagCommit = Get-TagCommit $Tag
+if ($TagCommit) {
+    if ($TagCommit -ne $Commit) {
+        Exit-WithMessage "$Tag already points to $TagCommit, not to $Branch ($Commit)."
     }
     Write-Host "$Tag already points to $ShortCommit."
 } else {
@@ -111,14 +238,12 @@ if ($Run) {
     }
 }
 
-$Folder = Join-Path $WorkFolder $Version
 if (Test-Path -LiteralPath $Folder) {
     Remove-Item -LiteralPath $Folder -Recurse -Force
 }
 New-Item -ItemType Directory -Force -Path $Folder | Out-Null
 Invoke-GitHub run download $RunId -R $Repository -n $ArtifactName -D $Folder | Out-Null
 
-$Exe = Join-Path $Folder 'pingt.exe'
 $ChecksumFile = Join-Path $Folder 'pingt.exe.sha256'
 foreach ($File in @($Exe, $ChecksumFile)) {
     if (-not (Test-Path -LiteralPath $File)) {
@@ -173,7 +298,6 @@ Write-Host ('Size:    {0:N0} bytes' -f (Get-Item -LiteralPath $Exe).Length)
 Write-Host "SHA256:  $SignedHash"
 Confirm-Step "Upload to the release channel ($UploadUrl)?"
 
-$Response = Join-Path $Folder 'upload-response.json'
 $SecureToken = Get-Content -LiteralPath $TokenFile | ConvertTo-SecureString
 $CurlArguments = @(
     '--silent', '--show-error', '--proto', '=https',
@@ -205,3 +329,6 @@ if ($Result.status -eq 'draft') {
 } else {
     Write-Host "Uploaded and published: $($Result.file)" -ForegroundColor Green
 }
+
+$Packages = New-Packages $SignedHash (Join-Path $Folder 'packages')
+Submit-Packages $Packages ($Result.status -ne 'draft')

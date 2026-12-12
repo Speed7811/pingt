@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>pingt</id>
+    <version>{Version}</version>
+    <title>Pingt</title>
+    <authors>Rainer Döpke</authors>
+    <owners>Speed-Soft</owners>
+    <projectUrl>https://www.speed-soft.de/go/pingt</projectUrl>
+    <iconUrl>https://www.speed-soft.de/go/pingt-icon</iconUrl>
+    <licenseUrl>https://www.speed-soft.de/go/pingt-license</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <bugTrackerUrl>https://www.speed-soft.de/go/pingt-contact</bugTrackerUrl>
+    <copyright>Copyright © 2023-2026 Speed-Soft</copyright>
+    <tags>pingt ping icmp network monitoring outage latency timestamp cli portable freeware</tags>
+    <summary>Pingt is ping for Windows with timestamps, an outage log and several targets at once</summary>
+    <description>ping tells you whether a device answers. Pingt also tells you when it stopped and how long it was gone.
+
+- **Timestamps:** every line carries the date and time down to the millisecond.
+- **Outage analysis:** when you stop it, Pingt lists every outage as a separate period with start, end and duration.
+- **Several targets at once:** with `server01..03` or `192.168.1.10..14`, Pingt opens a separate window or Windows Terminal tab for each target.
+- **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the taskbar too.
+- **Log file:** with `-o`, Pingt also writes everything to a file, one file per target when pinging several.
+- **Familiar options:** Pingt understands the usual ping options `-a -i -l -n -w -4 -6`.
+
+Pingt is a portable command line program. After installing, the `pingt` command is available in every console window.</description>
+    <releaseNotes>https://www.speed-soft.de/go/pingt-releasenotes?version={Version}</releaseNotes>
+    <dependencies>
+      <dependency id="chocolatey" version="2.3.0" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
