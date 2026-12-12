@@ -41,7 +41,7 @@ The SHA-256 checksum of every version is listed on the website.
 
 ### Development builds
 
-Every commit on `main` is built and published automatically. These builds are unsigned and untested; SmartScreen
+Development builds from `main` are published on demand. These builds are unsigned and untested; SmartScreen
 or Smart App Control may warn about them or block them.
 
 ```
