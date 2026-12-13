@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$SaveToken,
+    [ValidateSet('Upload', 'winget', 'chocolatey')]
+    [string]$SaveSecret,
     [switch]$PackagesOnly,
     [string]$Repository = 'Speed7811/pingt',
     [string]$Branch = 'main',
@@ -11,7 +12,10 @@ param(
     [string]$JsignVersion = '7.6',
     [string]$JsignSha256 = '6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5',
     [string]$JsignFolder = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\CodeSigning'),
-    [string]$TokenFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\Pingt\ReleaseUploadToken.dpapi'),
+    [string]$UploadTokenFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\Pingt\ReleaseUploadToken.dpapi'),
+    [string]$WingetTokenFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\winget\GitHubToken.dpapi'),
+    [string]$WingetTokenScope = 'public_repo',
+    [string]$ChocolateyApiKeyFile = (Join-Path $env:LOCALAPPDATA 'Speed-Soft\chocolatey\ApiKey.dpapi'),
     [string]$WingetTemplateFolder = 'packaging/winget',
     [string]$WingetPackageIdentifier = 'Speed-Soft.Pingt',
     [string]$ChocolateyTemplateFolder = 'packaging/chocolatey',
@@ -20,6 +24,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+$Secrets = [ordered]@{
+    Upload     = @{ File = $UploadTokenFile; Description = 'Upload token of the release channel' }
+    winget     = @{ File = $WingetTokenFile; Description = "GitHub token for wingetcreate (classic, only $WingetTokenScope)" }
+    chocolatey = @{ File = $ChocolateyApiKeyFile; Description = 'Chocolatey API key' }
+}
 
 function Exit-WithMessage([string]$Message) {
     Write-Host $Message -ForegroundColor Red
@@ -42,6 +52,31 @@ function Invoke-GitHub {
         Exit-WithMessage "Failed: gh $($args -join ' ')"
     }
     $Output -join "`n"
+}
+
+function Read-Secret([string]$File) {
+    $SecureSecret = Get-Content -LiteralPath $File | ConvertTo-SecureString
+    [System.Net.NetworkCredential]::new('', $SecureSecret).Password
+}
+
+function Assert-WingetToken([string]$Token) {
+    $env:GH_TOKEN = $Token
+    try {
+        $Output = (& gh api user --include) -join "`n"
+        $ExitCode = $LASTEXITCODE
+    } finally {
+        Remove-Item -Path Env:GH_TOKEN -ErrorAction SilentlyContinue
+    }
+    if ($ExitCode -ne 0) {
+        Exit-WithMessage 'GitHub rejects the winget token, create a new one and run: Release.bat -SaveSecret winget'
+    }
+    if ($Output -notmatch '(?im)^X-Oauth-Scopes:[ \t]*(.*)$') {
+        Exit-WithMessage 'The winget token is not a classic token, create a classic one and run: Release.bat -SaveSecret winget'
+    }
+    $Scopes = @($Matches[1].Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($Scopes.Count -ne 1 -or $Scopes[0] -ne $WingetTokenScope) {
+        Exit-WithMessage "The winget token must have only the scope $WingetTokenScope, it has: $(if ($Scopes) { $Scopes -join ', ' } else { 'none' })"
+    }
 }
 
 function Get-Sha256([string]$Path) {
@@ -113,7 +148,7 @@ function Submit-Packages($Packages, [bool]$Published) {
         Exit-WithMessage "Publish $Version in the CMS, then run: Release.bat -PackagesOnly"
     }
     if (Test-Confirmation "Submit $WingetPackageIdentifier $Version to winget?") {
-        $env:WINGET_CREATE_GITHUB_TOKEN = Invoke-GitHub auth token
+        $env:WINGET_CREATE_GITHUB_TOKEN = Read-Secret $WingetTokenFile
         try {
             & wingetcreate submit --prtitle "New version: $WingetPackageIdentifier version $Version" $Packages.WingetFolder
             $SubmitExitCode = $LASTEXITCODE
@@ -125,21 +160,25 @@ function Submit-Packages($Packages, [bool]$Published) {
         }
     }
     if (Test-Confirmation "Push $(Split-Path -Leaf $Packages.ChocolateyPackage) to Chocolatey?") {
-        & choco push $Packages.ChocolateyPackage --source $ChocolateyPushSource
+        & choco push $Packages.ChocolateyPackage --source $ChocolateyPushSource --api-key (Read-Secret $ChocolateyApiKeyFile)
         if ($LASTEXITCODE -ne 0) {
             Exit-WithMessage 'choco push failed.'
         }
     }
 }
 
-if ($SaveToken) {
-    $SecureToken = Read-Host -Prompt 'Upload token of the release channel' -AsSecureString
-    if ($SecureToken.Length -eq 0) {
-        Exit-WithMessage 'No token entered.'
+if ($SaveSecret) {
+    $Secret = $Secrets[$SaveSecret]
+    $SecureSecret = Read-Host -Prompt $Secret.Description -AsSecureString
+    if ($SecureSecret.Length -eq 0) {
+        Exit-WithMessage 'Nothing entered.'
     }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $TokenFile) | Out-Null
-    $SecureToken | ConvertFrom-SecureString | Set-Content -LiteralPath $TokenFile -Encoding Ascii
-    Write-Host "Saved: $TokenFile"
+    if ($SaveSecret -eq 'winget') {
+        Assert-WingetToken ([System.Net.NetworkCredential]::new('', $SecureSecret).Password)
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Secret.File) | Out-Null
+    $SecureSecret | ConvertFrom-SecureString | Set-Content -LiteralPath $Secret.File -Encoding Ascii
+    Write-Host "Saved: $($Secret.File)"
     exit 0
 }
 
@@ -148,21 +187,12 @@ foreach ($Command in @('gh', 'java', 'curl.exe', 'winget', 'wingetcreate', 'choc
         Exit-WithMessage "Not found: $Command"
     }
 }
-if (-not (Test-Path -LiteralPath $TokenFile)) {
-    Exit-WithMessage "No upload token saved, run first: Release.bat -SaveToken"
+foreach ($Name in $Secrets.Keys) {
+    if (-not (Test-Path -LiteralPath $Secrets[$Name].File)) {
+        Exit-WithMessage "Missing $($Secrets[$Name].Description), run first: Release.bat -SaveSecret $Name"
+    }
 }
-$ChocolateyApiKey = (& choco apikey list --source $ChocolateyPushSource --limit-output) -join "`n"
-if ($ChocolateyApiKey -notmatch '\(Authenticated\)') {
-    Exit-WithMessage "No Chocolatey API key for $ChocolateyPushSource, run first: choco apikey add --source $ChocolateyPushSource --key <API key>"
-}
-$GitHubUser = Invoke-GitHub api user --include
-if ($GitHubUser -notmatch '(?im)^X-Oauth-Scopes:[ \t]*(.*)$') {
-    Exit-WithMessage 'The gh login has no token scopes, wingetcreate needs a classic token or the OAuth login of gh.'
-}
-$GitHubScopes = @($Matches[1].Split(',') | ForEach-Object { $_.Trim() })
-if ($GitHubScopes -notcontains 'repo' -and $GitHubScopes -notcontains 'public_repo') {
-    Exit-WithMessage 'The gh login lacks the scope public_repo for the winget pull request, run: gh auth refresh --scopes public_repo'
-}
+Assert-WingetToken (Read-Secret $WingetTokenFile)
 
 $Commit = Invoke-GitHub api "repos/$Repository/commits/$Branch" --jq '.sha'
 $ShortCommit = $Commit.Substring(0, 7)
@@ -298,12 +328,11 @@ Write-Host ('Size:    {0:N0} bytes' -f (Get-Item -LiteralPath $Exe).Length)
 Write-Host "SHA256:  $SignedHash"
 Confirm-Step "Upload to the release channel ($UploadUrl)?"
 
-$SecureToken = Get-Content -LiteralPath $TokenFile | ConvertTo-SecureString
 $CurlArguments = @(
     '--silent', '--show-error', '--proto', '=https',
     '--request', 'PUT', '--data-binary', "@$Exe",
     '--header', 'Content-Type: application/octet-stream',
-    '--header', "Authorization: Bearer $([System.Net.NetworkCredential]::new('', $SecureToken).Password)",
+    '--header', "Authorization: Bearer $(Read-Secret $UploadTokenFile)",
     '--header', "X-Version: $ExpectedVersion",
     '--header', "X-Filename: $(Split-Path -Leaf $Exe)",
     '--header', "X-Content-SHA256: $SignedHash",
