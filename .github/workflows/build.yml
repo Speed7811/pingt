@@ -101,6 +101,7 @@ jobs:
             publish/${{ matrix.rid }}/pingt.exe
             publish/${{ matrix.rid }}/pingt.exe.sha256
           if-no-files-found: error
+          retention-days: 7
 
       - name: Upload to the dev channel
         if: matrix.rid == 'win-x64' && github.ref == 'refs/heads/main'
