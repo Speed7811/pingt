@@ -125,8 +125,15 @@ function New-Packages([string]$Sha256, [string]$PackageFolder) {
     Save-PackageFiles $WingetTemplateFolder $WingetFolder @{ Version = $Version; Sha256 = $Sha256.ToUpperInvariant() }
     Save-PackageFiles $ChocolateyTemplateFolder $ChocolateyFolder @{ Version = $Version; Sha256 = $Sha256.ToLowerInvariant() }
 
-    & winget validate --manifest $WingetFolder | Out-Host
-    if ($LASTEXITCODE -ne 0) {
+    $ConsoleOutputEncoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    try {
+        & winget validate --manifest $WingetFolder | Out-Host
+        $ValidateExitCode = $LASTEXITCODE
+    } finally {
+        [Console]::OutputEncoding = $ConsoleOutputEncoding
+    }
+    if ($ValidateExitCode -ne 0) {
         Exit-WithMessage "winget validate failed: $WingetFolder"
     }
     $Nuspec = Get-ChildItem -LiteralPath $ChocolateyFolder -Filter '*.nuspec' -Recurse | Select-Object -First 1
