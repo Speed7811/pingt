@@ -42,6 +42,9 @@
   <data name="ArgForceIPv6Unsupported" xml:space="preserve">
     <value>Die Option -6 wird nur für IPv6 unterstützt.</value>
   </data>
+  <data name="ArgDontFragmentUnsupported" xml:space="preserve">
+    <value>Die Option -f wird nur für IPv4 unterstützt.</value>
+  </data>
   <data name="ArgOutputFileError" xml:space="preserve">
     <value>Fehler: {0}</value>
   </data>
@@ -221,6 +224,9 @@
   </data>
   <data name="HelpResolveHostName" xml:space="preserve">
     <value>Löst Adressen zu Hostnamen auf.</value>
+  </data>
+  <data name="HelpDontFragment" xml:space="preserve">
+    <value>Setzt das Flag "Nicht fragmentieren" im Paket (nur IPv4).</value>
   </data>
   <data name="HelpTtl" xml:space="preserve">
     <value>Lebensdauer.</value>

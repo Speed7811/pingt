@@ -51,6 +51,7 @@ namespace Pingt
         private const int HelpNameWidth = 16;
 
         private const string ArgResolveHostName = "-a";
+        private const string ArgDontFragment = "-f";
         private const string ArgTtl = "-i";
         private const string ArgSendBufferSize = "-l";
         private const string ArgEchoRequestCount = "-n";
@@ -77,7 +78,8 @@ namespace Pingt
             ResponseTimeout = 5,
             ForceIPv4 = 6,
             ForceIPv6 = 7,
-            Destination = 8
+            Destination = 8,
+            DontFragment = 9
         }
 
         private enum WaitHandleIndex : byte
@@ -209,8 +211,8 @@ namespace Pingt
                     {
                         try
                         {
-                            AddressFamily addressFamily = args.IsSet(ArgumentType.ForceIPv4) ? AddressFamily.InterNetwork
-                                : args.IsSet(ArgumentType.ForceIPv6) ? AddressFamily.InterNetworkV6
+                            AddressFamily addressFamily = args.IsSet(ArgumentType.ForceIPv6) ? AddressFamily.InterNetworkV6
+                                : args.IsSet(ArgumentType.ForceIPv4) || args.IsSet(ArgumentType.DontFragment) ? AddressFamily.InterNetwork
                                 : AddressFamily.Unspecified;
                             System.Net.IPHostEntry dnsHostEntry = HostResolver.GetHostEntry(destination, addressFamily);
                             destinationIP = dnsHostEntry.AddressList.First();
@@ -238,6 +240,12 @@ namespace Pingt
                     {
                         destination = hostName;
                         hostNameResolved = true;
+                    }
+
+                    if (args.IsSet(ArgumentType.DontFragment) && destinationIP.AddressFamily != AddressFamily.InterNetwork)
+                    {
+                        PrintParameterInfoAndExit(Strings.ArgDontFragmentUnsupported);
+                        return;
                     }
 
                     // Ping
@@ -328,7 +336,7 @@ namespace Pingt
                         }
 
                         var stopWatch = new Stopwatch();
-                        var options = new PingOptions(ttl, false);
+                        var options = new PingOptions(ttl, args.IsSet(ArgumentType.DontFragment));
 
                         while (pingMaxCount == -1 || pingCount < pingMaxCount)
                         {
@@ -555,6 +563,16 @@ namespace Pingt
                         }
 
                         args.Add(ArgumentType.ResolveHostName);
+                        break;
+
+                    case ArgDontFragment:
+
+                        if (args.IsSet(ArgumentType.DontFragment))
+                        {
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
+                        }
+
+                        args.Add(ArgumentType.DontFragment);
                         break;
 
                     case ArgTtl:
@@ -1257,6 +1275,7 @@ namespace Pingt
             WriteLine();
             WriteLine(Strings.HelpOptions);
             WriteHelpEntry("-a", Strings.HelpResolveHostName);
+            WriteHelpEntry("-f", Strings.HelpDontFragment);
             WriteHelpEntry("-i TTL", Strings.HelpTtl);
             WriteHelpEntry("-l size", Strings.HelpSendBufferSize);
             WriteHelpEntry("-n count", Strings.HelpEchoRequestCount);
@@ -1458,6 +1477,9 @@ namespace Pingt
                     {
                         case ArgumentType.ResolveHostName:
                             exeArgs.Append($" {ArgResolveHostName}");
+                            break;
+                        case ArgumentType.DontFragment:
+                            exeArgs.Append($" {ArgDontFragment}");
                             break;
                         case ArgumentType.TTL:
                             exeArgs.Append($" {ArgTtl} {Convert.ToString(arg.Value)}");

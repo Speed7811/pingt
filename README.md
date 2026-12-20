@@ -18,7 +18,7 @@ once – right in the familiar Windows console.
 - **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
   pinging several.
 - **Colored output:** green, yellow on losses, red on total failure.
-- **Familiar options:** `-a -i -l -n -w -4 -6` work as in the Windows `ping`.
+- **Familiar options:** `-a -f -i -l -n -w -4 -6` work as in the Windows `ping`.
 - **Single file:** a native executable, no .NET installation required.
 - **English and German**, following the Windows display language.
 
@@ -66,6 +66,7 @@ pingt [options] target_name[..range|+count]
 | Option | Description |
 |---|---|
 | `-a` | Resolve addresses to hostnames. |
+| `-f` | Set Don't Fragment flag in packet (IPv4 only). |
 | `-i TTL` | Time To Live (default 128). |
 | `-l size` | Send buffer size (default 32, max. 65500). |
 | `-n count` | Number of echo requests to send (default: until Ctrl+C). |
@@ -102,6 +103,7 @@ Target name modifiers (optional, choose one, max. 10 hosts):
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
 | `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
 | `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
+| `pingt -f -l 1472 192.168.1.1` | Sends 1500-byte packets that must not be fragmented, to test the MTU. |
 
 ## Languages
 

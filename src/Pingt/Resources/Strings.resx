@@ -42,6 +42,9 @@
   <data name="ArgForceIPv6Unsupported" xml:space="preserve">
     <value>The option -6 is only supported for IPv6.</value>
   </data>
+  <data name="ArgDontFragmentUnsupported" xml:space="preserve">
+    <value>The option -f is only supported for IPv4.</value>
+  </data>
   <data name="ArgOutputFileError" xml:space="preserve">
     <value>Error: {0}</value>
   </data>
@@ -221,6 +224,9 @@
   </data>
   <data name="HelpResolveHostName" xml:space="preserve">
     <value>Resolve addresses to hostnames.</value>
+  </data>
+  <data name="HelpDontFragment" xml:space="preserve">
+    <value>Set Don't Fragment flag in packet (IPv4 only).</value>
   </data>
   <data name="HelpTtl" xml:space="preserve">
     <value>Time To Live.</value>
