@@ -180,6 +180,15 @@
   <data name="ColumnRttAverage" xml:space="preserve">
     <value>RTT Avg.</value>
   </data>
+  <data name="ColumnRttMedian" xml:space="preserve">
+    <value>Median</value>
+  </data>
+  <data name="ColumnRttPercentile95" xml:space="preserve">
+    <value>95-%-Wert</value>
+  </data>
+  <data name="ColumnRttJitter" xml:space="preserve">
+    <value>Jitter</value>
+  </data>
   <data name="NotAvailable" xml:space="preserve">
     <value>n/a</value>
   </data>
