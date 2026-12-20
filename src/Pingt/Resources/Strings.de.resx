@@ -172,13 +172,22 @@
     <value>Verloren</value>
   </data>
   <data name="ColumnRttMin" xml:space="preserve">
-    <value>RTT Min.</value>
+    <value>Min.</value>
   </data>
   <data name="ColumnRttMax" xml:space="preserve">
-    <value>RTT Max.</value>
+    <value>Max.</value>
   </data>
   <data name="ColumnRttAverage" xml:space="preserve">
-    <value>RTT Avg.</value>
+    <value>Mittel</value>
+  </data>
+  <data name="ColumnRttMedian" xml:space="preserve">
+    <value>Median</value>
+  </data>
+  <data name="ColumnRttPercentile95" xml:space="preserve">
+    <value>95%</value>
+  </data>
+  <data name="ColumnRttJitter" xml:space="preserve">
+    <value>Jitter</value>
   </data>
   <data name="NotAvailable" xml:space="preserve">
     <value>n/a</value>

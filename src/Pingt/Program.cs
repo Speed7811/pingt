@@ -253,9 +253,7 @@ namespace Pingt
                     long countSend = 0;
                     long countReceived = 0;
                     long countLost = 0;
-                    long? roundTripTimeMin = null;
-                    long? roundTripTimeMax = null;
-                    long roundTripTimeSum = 0;
+                    var roundTripTimes = new RoundTripTimeStatistics();
                     DateTime pingStartTime = DateTime.UtcNow;
                     int pingCount = 0;
                     var pingRanges = new PingRangeCollection(pingStartTime);
@@ -359,13 +357,13 @@ namespace Pingt
                                 {
                                     case (int)WaitHandleIndex.Shutdown:
 
-                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimeMin, roundTripTimeMax, roundTripTimeSum, destinationIP, pingStartTime, pingRanges, true);
+                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, true);
                                         Environment.Exit(0);
                                         break;
 
                                     case (int)WaitHandleIndex.PrintStatistics:
 
-                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimeMin, roundTripTimeMax, roundTripTimeSum, destinationIP, pingStartTime, pingRanges, false);
+                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, false);
                                         waitUntilPingReplyed = true; // Repeat to wait until Ping replyed
                                         break;
 
@@ -427,9 +425,7 @@ namespace Pingt
                                                 Interlocked.Add(ref countReceived, 1);
                                                 pingRanges.IncCount(RangeType.Success);
 
-                                                roundTripTimeMin = Math.Min(roundTripTimeMin.GetValueOrDefault(long.MaxValue), pingReply.RoundtripTime);
-                                                roundTripTimeMax = Math.Max(roundTripTimeMax.GetValueOrDefault(long.MinValue), pingReply.RoundtripTime);
-                                                roundTripTimeSum += pingReply.RoundtripTime;
+                                                roundTripTimes.Add(pingReply.RoundtripTime);
 
                                                 var result = new StringBuilder();
                                                 result.Append($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
@@ -486,7 +482,7 @@ namespace Pingt
                                 {
                                     case (int)WaitHandleIndex.Shutdown:
 
-                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimeMin, roundTripTimeMax, roundTripTimeSum, destinationIP, pingStartTime, pingRanges, true);
+                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, true);
                                         Environment.ExitCode = 2;
                                         Process.GetCurrentProcess().Kill();
                                         break;
@@ -506,7 +502,7 @@ namespace Pingt
 
                                     case (int)WaitHandleIndex.PrintStatistics:
 
-                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimeMin, roundTripTimeMax, roundTripTimeSum, destinationIP, pingStartTime, pingRanges, false);
+                                        PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, false);
 
                                         pauseTime = Math.Max(maxPauseTime - (int)stopWatch.ElapsedMilliseconds, 0);
                                         waitForPauseTimeReached = true; // Repeat Wait for Pause Time reached
@@ -527,7 +523,7 @@ namespace Pingt
                     consoleTitleTask.Wait(); // If an exception occurs in the task it will be throwed here
 
                     // Print Statistics at the end
-                    PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimeMin, roundTripTimeMax, roundTripTimeSum, destinationIP, pingStartTime, pingRanges, true);
+                    PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, true);
                 }
                 catch (Exception ex)
                 {
@@ -1103,6 +1099,11 @@ namespace Pingt
             return carry == 0;
         }
 
+        internal static string GetRoundTripTimeText(double? roundTripTime)
+        {
+            return roundTripTime.HasValue ? Math.Round(roundTripTime.Value, 2, MidpointRounding.AwayFromZero).ToString() + "ms" : Strings.NotAvailable;
+        }
+
         internal static string GetPercentageLossText(long countSend, long countLost)
         {
             double percentageLoss = Math.Round((double)(countLost * 100) / countSend, 2, MidpointRounding.AwayFromZero);
@@ -1374,7 +1375,7 @@ namespace Pingt
             return string.Join(Environment.NewLine + new string(' ', indent), lines);
         }
 
-        private static void PrintStatisticInfo(long countSend, long countReceived, long countLost, long? roundTripTimeMin, long? roundTripTimeMax, long roundTripTimeSum,
+        private static void PrintStatisticInfo(long countSend, long countReceived, long countLost, RoundTripTimeStatistics roundTripTimes,
                                                System.Net.IPAddress destinationIP, DateTime pingStartTime, PingRangeCollection pingRanges, bool isFinished)
         {
             if (!(countSend == 0 && countReceived == 0 && countLost == 0))
@@ -1397,7 +1398,10 @@ namespace Pingt
             new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnRttMin, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnRttMax, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right)
+            new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMedian, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttPercentile95, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttJitter, ConsoleGrid.TextAlignment.Right)
           });
 
                 consoleGridStatistics.AddRowLine();
@@ -1408,9 +1412,12 @@ namespace Pingt
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnSent, countSend.ToString()),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnReceived, countReceived.ToString()),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageLossText(countSend, countLost)})"),
-                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, $"{(roundTripTimeMin.HasValue ? roundTripTimeMin.Value.ToString() + "ms" : Strings.NotAvailable)}"),
-                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, $"{(roundTripTimeMax.HasValue ? roundTripTimeMax.Value.ToString() + "ms" : Strings.NotAvailable)}"),
-                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, $"{(countReceived > 0 ? Math.Round((double)roundTripTimeSum / countReceived, 2, MidpointRounding.AwayFromZero).ToString() + "ms" : Strings.NotAvailable)}")
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(roundTripTimes.Minimum)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(roundTripTimes.Maximum)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(roundTripTimes.Average)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttMedian, GetRoundTripTimeText(roundTripTimes.Median)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttPercentile95, GetRoundTripTimeText(roundTripTimes.Percentile95)),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnRttJitter, GetRoundTripTimeText(roundTripTimes.Jitter))
                                               }, totalColor);
 
                 consoleGridStatistics.WriteLinesToConsole();
