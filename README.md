@@ -11,8 +11,8 @@ once – right in the familiar Windows console.
 - **Runs continuously** until you press Ctrl+C, like `ping -t`.
 - **Outage analysis:** The statistics list every period with replies and every outage separately, with start,
   end, duration and count.
-- **Several targets at once:** `server01..03`, `192.168.1.10..14` or `web01+3` open a separate window or Windows
-  Terminal tab for each target (up to 10).
+- **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8` open
+  a separate window or Windows Terminal tab for each target (up to 10).
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
   taskbar too.
 - **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
@@ -60,7 +60,7 @@ irm https://www.speed-soft.de/go/pingt-uninstall | iex
 ## Usage
 
 ```
-pingt [options] target_name[..range|+count]
+pingt [options] target_name[..range|+count] [target_name ...]
 ```
 
 | Option | Description |
@@ -87,6 +87,14 @@ Target name modifiers (optional, choose one, max. 10 hosts):
 | | `192.168.1.1+2` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
 | | `FE80::FFFD+2` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
 
+Several targets are separated by spaces or commas, each with its own modifier, up to 10 hosts in total. A target
+given twice is pinged once.
+
+| Targets | Pings |
+|---|---|
+| `router 8.8.8.8 server01..02` | router, 8.8.8.8, server01, server02 |
+| `router,web01+1` | router, web01, web02 |
+
 | Key | Action |
 |---|---|
 | Ctrl+Break | Show statistics and continue. |
@@ -100,6 +108,7 @@ Target name modifiers (optional, choose one, max. 10 hosts):
 | `pingt -o C:\Logs\router.txt 192.168.1.1` | Also writes a log to the file. |
 | `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
+| `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02, each target in its own tab. |
 | `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
 | `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
 
