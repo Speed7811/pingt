@@ -1395,7 +1395,13 @@ namespace Pingt
                 var consoleGridStatistics = new ConsoleGrid(new[] {
             new ConsoleGrid.Column(Strings.ColumnSent, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnReceived, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right)
+            new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMin, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMax, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttMedian, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttPercentile95, ConsoleGrid.TextAlignment.Right),
+            new ConsoleGrid.Column(Strings.ColumnRttJitter, ConsoleGrid.TextAlignment.Right)
           });
 
                 consoleGridStatistics.AddRowLine();
@@ -1405,27 +1411,7 @@ namespace Pingt
                 consoleGridStatistics.AddRowValues(new[] {
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnSent, countSend.ToString()),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnReceived, countReceived.ToString()),
-                                                new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageLossText(countSend, countLost)})")
-                                              }, totalColor);
-
-                consoleGridStatistics.WriteLinesToConsole();
-
-                WriteLine();
-
-                var consoleGridRoundTripTimes = new ConsoleGrid(new[] {
-            new ConsoleGrid.Column(Strings.ColumnRttMin, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttMax, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttMedian, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttPercentile95, ConsoleGrid.TextAlignment.Right),
-            new ConsoleGrid.Column(Strings.ColumnRttJitter, ConsoleGrid.TextAlignment.Right)
-          });
-
-                consoleGridRoundTripTimes.AddRowLine();
-                consoleGridRoundTripTimes.AddColumnHeader();
-                consoleGridRoundTripTimes.AddRowLine();
-
-                consoleGridRoundTripTimes.AddRowValues(new[] {
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageLossText(countSend, countLost)})"),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(roundTripTimes.Minimum)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(roundTripTimes.Maximum)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(roundTripTimes.Average)),
@@ -1434,7 +1420,7 @@ namespace Pingt
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttJitter, GetRoundTripTimeText(roundTripTimes.Jitter))
                                               }, totalColor);
 
-                consoleGridRoundTripTimes.WriteLinesToConsole();
+                consoleGridStatistics.WriteLinesToConsole();
 
                 WriteLine();
 
