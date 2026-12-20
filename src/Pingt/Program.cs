@@ -67,6 +67,7 @@ namespace Pingt
 
         private const string RangeDelimiter = "..";
         private const string CountDelimiter = "+";
+        private const char TargetDelimiter = ',';
 
         private enum ArgumentType : int
         {
@@ -188,7 +189,7 @@ namespace Pingt
 
                     try
                     {
-                        hosts = ExpandHosts((string)args[ArgumentType.Destination]);
+                        hosts = ExpandTargets((List<string>)args[ArgumentType.Destination]);
                     }
                     catch (ParameterException ex)
                     {
@@ -748,13 +749,14 @@ namespace Pingt
                         {
                             PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidOption, arg));
                         }
-                        else if (args.IsSet(ArgumentType.Destination))
-                        {
-                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionTargetNameSpecifiedSeveralTimes, (string)args[ArgumentType.Destination] + " " + arg + "..."));
-                        }
                         else
                         {
-                            args.Add(ArgumentType.Destination, arg);
+                            if (!args.IsSet(ArgumentType.Destination))
+                            {
+                                args.Add(ArgumentType.Destination, new List<string>());
+                            }
+
+                            ((List<string>)args[ArgumentType.Destination]).Add(arg);
                         }
                         break;
                 }
@@ -768,6 +770,37 @@ namespace Pingt
             }
 
             return args;
+        }
+
+        internal static List<string> ExpandTargets(IEnumerable<string> targetNames)
+        {
+            var hosts = new List<string>();
+            var hostKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string targetName in targetNames.SelectMany(name => name.Split(TargetDelimiter, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)))
+            {
+                foreach (string host in ExpandHosts(targetName))
+                {
+                    string hostKey = System.Net.IPAddress.TryParse(host, out System.Net.IPAddress address) ? address.ToString() : host;
+
+                    if (hostKeys.Add(hostKey))
+                    {
+                        hosts.Add(host);
+                    }
+                }
+            }
+
+            if (hosts.Count == 0)
+            {
+                throw new ParameterException(Strings.ArgTargetNameMissing);
+            }
+
+            if (hosts.Count > MaxParallelPingHosts)
+            {
+                throw new ParameterException(string.Format(Strings.TargetsTooMany, MaxParallelPingHosts));
+            }
+
+            return hosts;
         }
 
         internal static List<string> ExpandHosts(string rangePattern)
@@ -1271,7 +1304,7 @@ namespace Pingt
                 WriteLineWithColor($"{Environment.NewLine}{message}", ColorFailed);
             }
 
-            WriteLine($"{Environment.NewLine}{Strings.HelpUsage} pingt [options] {ArgTargetName}[{RangeDelimiter}range|{CountDelimiter}count]");
+            WriteLine($"{Environment.NewLine}{Strings.HelpUsage} pingt [options] {ArgTargetName}[{RangeDelimiter}range|{CountDelimiter}count] [{ArgTargetName} ...]");
             WriteLine();
             WriteLine(Strings.HelpOptions);
             WriteHelpEntry("-a", Strings.HelpResolveHostName);
@@ -1296,6 +1329,10 @@ namespace Pingt
             WriteLine($"                       host01{CountDelimiter}2       -> host01, host02, host03");
             WriteLine($"                       192.168.1.1{CountDelimiter}2  -> 192.168.1.1, 192.168.1.2, 192.168.1.3");
             WriteLine($"                       FE80::FFFD{CountDelimiter}2   -> FE80::FFFD, FE80::FFFE, FE80::FFFF");
+            WriteLine();
+            WriteLine(string.Format(Strings.HelpMultipleTargets, MaxParallelPingHosts));
+            WriteLine($"                       host01 host05{RangeDelimiter}06 -> host01, host05, host06");
+            WriteLine($"                       host01{TargetDelimiter}host05{CountDelimiter}1   -> host01, host05, host06");
             WriteLine();
             WriteLine(Strings.HelpKeys);
             WriteHelpEntry(Strings.KeyCtrlBreak, Strings.HelpShowStatistics);

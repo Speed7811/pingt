@@ -30,9 +30,6 @@
   <data name="ArgOptionSpecifiedSeveralTimes" xml:space="preserve">
     <value>Die Option '{0}' ist mehrfach angegeben.</value>
   </data>
-  <data name="ArgOptionTargetNameSpecifiedSeveralTimes" xml:space="preserve">
-    <value>Der Zielname ({0}) ist mehrfach angegeben.</value>
-  </data>
   <data name="ArgTargetNameMissing" xml:space="preserve">
     <value>Es muss eine IP-Adresse oder ein Hostname angegeben werden.</value>
   </data>
@@ -65,6 +62,9 @@
   </data>
   <data name="CountTooLarge" xml:space="preserve">
     <value>Die Anzahl ist zu groß (max. {0} Hosts).</value>
+  </data>
+  <data name="TargetsTooMany" xml:space="preserve">
+    <value>Zu viele Ziele (max. {0} Hosts).</value>
   </data>
   <data name="PingingWithHostName" xml:space="preserve">
     <value>Ping wird ausgeführt für {0} [{1}] mit {2} Bytes Daten:</value>
@@ -263,6 +263,9 @@
   </data>
   <data name="HelpCount" xml:space="preserve">
     <value>Pingt mehrere Hosts über eine Anzahl. Beispiele:</value>
+  </data>
+  <data name="HelpMultipleTargets" xml:space="preserve">
+    <value>Mehrere Ziele (durch Leerzeichen oder Komma getrennt, max. {0} Hosts):</value>
   </data>
   <data name="HelpKeys" xml:space="preserve">
     <value>Tasten:</value>

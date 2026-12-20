@@ -30,9 +30,6 @@
   <data name="ArgOptionSpecifiedSeveralTimes" xml:space="preserve">
     <value>Option '{0}' is specified more than once.</value>
   </data>
-  <data name="ArgOptionTargetNameSpecifiedSeveralTimes" xml:space="preserve">
-    <value>The target name ({0}) is specified more than once.</value>
-  </data>
   <data name="ArgTargetNameMissing" xml:space="preserve">
     <value>IP address or host name must be specified.</value>
   </data>
@@ -65,6 +62,9 @@
   </data>
   <data name="CountTooLarge" xml:space="preserve">
     <value>Count is too large (max. {0} hosts).</value>
+  </data>
+  <data name="TargetsTooMany" xml:space="preserve">
+    <value>Too many targets (max. {0} hosts).</value>
   </data>
   <data name="PingingWithHostName" xml:space="preserve">
     <value>Pinging {0} [{1}] with {2} bytes of data:</value>
@@ -263,6 +263,9 @@
   </data>
   <data name="HelpCount" xml:space="preserve">
     <value>Ping multiple hosts using a count. Examples:</value>
+  </data>
+  <data name="HelpMultipleTargets" xml:space="preserve">
+    <value>Multiple targets (separated by spaces or commas, max. {0} hosts):</value>
   </data>
   <data name="HelpKeys" xml:space="preserve">
     <value>Keys:</value>
