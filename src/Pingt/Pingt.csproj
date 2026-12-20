@@ -10,7 +10,7 @@
     <StartupObject>Pingt.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>pingt.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <AssemblyTitle>Pingt - Command line utility with more powerful functions than ping</AssemblyTitle>
     <Company>Speed-Soft</Company>
     <Product>Speed-Soft - Pingt</Product>
