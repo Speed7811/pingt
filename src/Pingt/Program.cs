@@ -1536,7 +1536,7 @@ namespace Pingt
                             {
                                 var startInfo = new ProcessStartInfo();
                                 startInfo.FileName = "wt.exe";
-                                startInfo.Arguments = $"-w 0 nt -p --remain-on-exit cmd /k \"{exePath} {exeArgs.ToString()}{host}\"";
+                                startInfo.Arguments = GetWindowsTerminalArguments(GetSubProcessCommandLine(exePath, exeArgs.ToString(), host));
                                 startInfo.UseShellExecute = true;
                                 Process.Start(startInfo);
                                 break;
@@ -1546,7 +1546,7 @@ namespace Pingt
                             {
                                 var startInfo = new ProcessStartInfo();
                                 startInfo.FileName = "cmd.exe";
-                                startInfo.Arguments = $"/k \"{exePath} {exeArgs.ToString()}{host}\"";
+                                startInfo.Arguments = GetCmdArguments(GetSubProcessCommandLine(exePath, exeArgs.ToString(), host));
                                 startInfo.UseShellExecute = true;
                                 Process.Start(startInfo);
                                 break;
@@ -1576,6 +1576,21 @@ namespace Pingt
                     Process.Start(startInfo);
                 }
             }
+        }
+
+        internal static string GetSubProcessCommandLine(string exePath, string exeArgs, string host)
+        {
+            return $"\"{exePath}\" {exeArgs}{host}";
+        }
+
+        internal static string GetCmdArguments(string commandLine)
+        {
+            return $"/k \"{commandLine}\"";
+        }
+
+        internal static string GetWindowsTerminalArguments(string commandLine)
+        {
+            return $"-w 0 nt -p --remain-on-exit cmd /k \"{commandLine.Replace("\"", "\\\"")}\"";
         }
 
         private static ParentProcessType GetParentConsoleProcess(Process currentProcess)
