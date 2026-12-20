@@ -11,6 +11,8 @@ once – right in the familiar Windows console.
 - **Runs continuously** until you press Ctrl+C, like `ping -t`.
 - **Outage analysis:** The statistics list every period with replies and every outage separately, with start,
   end, duration and count.
+- **Response time statistics:** minimum, maximum, average, median, 95th percentile and jitter, so you see whether
+  a connection is slow, unsteady or only has single outliers.
 - **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8` open
   a separate window or Windows Terminal tab for each target (up to 10).
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
@@ -100,6 +102,22 @@ given twice is pinged once.
 |---|---|
 | Ctrl+Break | Show statistics and continue. |
 | Ctrl+C | Stop pinging. |
+
+### Statistics
+
+Ctrl+Break and the end of a run show the statistics. Lost requests count only in the Lost column; all times are
+calculated from the replies.
+
+| Column | Meaning |
+|---|---|
+| Min., Max. | Fastest and slowest reply. |
+| Avg. | Sum of all reply times divided by their number. Single outliers raise it noticeably. |
+| Median | Middle value of the sorted reply times: half of the replies were faster. Outliers hardly change it. |
+| 95% | 95% of the replies took at most this long. Value at rank 95% of the sorted reply times, rounded up (nearest rank). Meaningful from about 100 replies. |
+| Jitter | Average difference between consecutive replies: how much the reply time fluctuates. Matters for voice and video calls. Pingt averages over the whole run; phones and Wireshark show the smoothed one-way jitter of RFC 3550, so their values differ. |
+
+If the average is far above the median, single outliers distort it. If the 95% value is far above the median,
+the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 
 ## Examples
 
