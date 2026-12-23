@@ -90,7 +90,7 @@ namespace Pingt
                 return GetTableLines(GetColumnNames(targets), targets, now, false, columnWidths, hiddenColumns);
             }
 
-            public static List<ConsoleLine> GetOutageLines(IEnumerable<Outage> outages, DateTime startTime, DateTime now)
+            public static List<ConsoleLine> GetOutageLines(IEnumerable<PingTarget> targets, DateTime startTime, DateTime now)
             {
                 string dateTimeFormat = GetDateTimePattern(now.ToLocalTime().Date != startTime.ToLocalTime().Date);
 
@@ -106,7 +106,7 @@ namespace Pingt
                 grid.AddColumnHeader();
                 grid.AddRowLine();
 
-                foreach (Outage outage in outages.OrderBy(outage => outage.StartTime))
+                foreach (Outage outage in targets.SelectMany(target => target.GetOutages()))
                 {
                     grid.AddRowValues(new[]
                     {

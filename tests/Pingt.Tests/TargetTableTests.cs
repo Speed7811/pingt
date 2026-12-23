@@ -234,22 +234,34 @@ namespace Pingt.Tests
         }
 
         [Fact]
-        public void ListsTheOutagesOfAllTargetsByTime()
+        public void ListsTheOutagesInTheOrderOfTheTable()
         {
-            Outage[] outages =
-            {
-                new Outage("server02", s_startTime.AddSeconds(20), s_startTime.AddSeconds(42.03), 22, true),
-                new Outage("drucker", s_startTime, null, 700, false),
-                new Outage("server01", s_startTime.AddSeconds(5), s_startTime.AddSeconds(7), 2, true)
-            };
+            PingTarget server02 = CreateTarget("server02", "192.168.1.22");
+            server02.AddReply(1, s_startTime);
+            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20));
+            server02.AddReply(1, s_startTime.AddSeconds(42.03));
+            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(60));
+            server02.AddReply(1, s_startTime.AddSeconds(61));
 
-            List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(outages, s_startTime, s_now);
+            PingTarget printer = CreateTarget("drucker", "192.168.1.50");
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4));
 
-            Assert.Equal(6, lines.Count);
-            Assert.Matches(@"^drucker   \S+  -             00:12:41\.000       700$", lines[2].Text);
-            Assert.Matches(@"^server01  \S+  \S+  00:00:02\.000         2$", lines[3].Text);
-            Assert.Matches(@"^server02  \S+  \S+  00:00:22\.030        22$", lines[4].Text);
-            Assert.Equal(new ConsoleColor?[] { ConsoleColor.Red, ConsoleColor.Yellow, ConsoleColor.Yellow }, lines.Skip(2).Take(3).Select(line => line.Color));
+            PingTarget router = CreateTarget("router", "192.168.1.1");
+            router.AddReply(1, s_startTime);
+
+            PingTarget server01 = CreateTarget("server01", "192.168.1.21");
+            server01.AddReply(1, s_startTime);
+            server01.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5));
+            server01.AddReply(1, s_startTime.AddSeconds(7));
+
+            List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(new[] { server02, printer, router, server01 }, s_startTime, s_now);
+
+            Assert.Equal(7, lines.Count);
+            Assert.Matches(@"^server02  \S+  \S+  00:00:22\.030         1$", lines[2].Text);
+            Assert.Matches(@"^server02  \S+  \S+  00:00:01\.000         1$", lines[3].Text);
+            Assert.Matches(@"^drucker   \S+  -             00:12:41\.000         1$", lines[4].Text);
+            Assert.Matches(@"^server01  \S+  \S+  00:00:02\.000         1$", lines[5].Text);
+            Assert.Equal(new ConsoleColor?[] { ConsoleColor.Yellow, ConsoleColor.Yellow, ConsoleColor.Red, ConsoleColor.Yellow }, lines.Skip(2).Take(4).Select(line => line.Color));
         }
 
         private static string GetHeader(Program.TargetTable table, PingTarget target, DateTime now)

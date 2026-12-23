@@ -125,8 +125,8 @@ server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms    4ms    
 
 - The title bar shows how many targets are OK, down and unreachable, here `2/1/1`.
 - The Lost column shows lost and sent requests, for example 3 of 761.
-- Ctrl+Break lists all outages of all targets so far, sorted by time, and continues. The end of a run shows the table
-  with all targets and the list of outages.
+- Ctrl+Break lists all outages so far and continues, with the targets in the same order as in the table. The end of a
+  run shows the table with all targets and the list of outages.
 - `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
 - Median, 95% and Jitter have the same meaning as in the [statistics](#statistics). They appear as soon as the window
   is wide enough, the median last.

@@ -202,9 +202,7 @@ namespace Pingt
 
         private static void PrintOutages(IReadOnlyList<PingTarget> targets, DateTime startTime)
         {
-            List<Outage> outages = targets.SelectMany(target => target.GetOutages()).ToList();
-
-            if (outages.Count == 0)
+            if (targets.All(target => target.GetOutages().Count == 0))
             {
                 WriteLine(Environment.NewLine + Strings.NoOutages);
                 return;
@@ -212,7 +210,7 @@ namespace Pingt
 
             WriteLine(Environment.NewLine + Strings.OutagesOfMultipleTargets);
             WriteLine();
-            WriteLines(TargetTable.GetOutageLines(outages, startTime, DateTime.UtcNow));
+            WriteLines(TargetTable.GetOutageLines(targets, startTime, DateTime.UtcNow));
         }
 
         private static void WriteLines(IEnumerable<ConsoleLine> lines)
