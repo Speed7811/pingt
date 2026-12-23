@@ -7,8 +7,8 @@ namespace Pingt.Tests
     {
         private const string RangePatternInvalid = "Range pattern is invalid.";
         private const string CountPatternInvalid = "Count pattern is invalid.";
-        private const string RangeTooLarge = "Range is too large (max. 10 hosts).";
-        private const string CountTooLarge = "Count is too large (max. 10 hosts).";
+        private const string RangeTooLarge = "Range is too large (max. 50 hosts).";
+        private const string CountTooLarge = "Count is too large (max. 50 hosts).";
 
         [Theory]
         [InlineData("FE80::FFFD..FF", "fe80::fffd", "fe80::fffe", "fe80::ffff")]
@@ -53,14 +53,14 @@ namespace Pingt.Tests
         }
 
         [Theory]
-        [InlineData("web01+9")]
-        [InlineData("host01..10")]
-        [InlineData("192.168.1.1+9")]
-        [InlineData("192.168.1.1..10")]
-        [InlineData("FE80::1+9")]
-        public void AllowsUpToTenHosts(string pattern)
+        [InlineData("web01+49")]
+        [InlineData("host01..50")]
+        [InlineData("192.168.1.1+49")]
+        [InlineData("192.168.1.1..50")]
+        [InlineData("FE80::1+49")]
+        public void AllowsUpToFiftyHosts(string pattern)
         {
-            Assert.Equal(10, Program.ExpandHosts(pattern).Count);
+            Assert.Equal(50, Program.ExpandHosts(pattern).Count);
         }
 
         [Theory]
@@ -73,15 +73,15 @@ namespace Pingt.Tests
         }
 
         [Theory]
-        [InlineData("FE80::1:FFFA..2:D", RangeTooLarge)]
+        [InlineData("FE80::1:FFFA..2:2C", RangeTooLarge)]
         [InlineData("FE80::1234:FFFE..2:1", RangeTooLarge)]
         [InlineData("192.168.1.1..192.168.2.1", RangeTooLarge)]
-        [InlineData("host01..20", RangeTooLarge)]
-        [InlineData("web01+11", CountTooLarge)]
-        [InlineData("web01+10", CountTooLarge)]
-        [InlineData("192.168.1.1+10", CountTooLarge)]
-        [InlineData("host01..11", RangeTooLarge)]
-        [InlineData("192.168.1.1..11", RangeTooLarge)]
+        [InlineData("host01..60", RangeTooLarge)]
+        [InlineData("web01+51", CountTooLarge)]
+        [InlineData("web01+50", CountTooLarge)]
+        [InlineData("192.168.1.1+50", CountTooLarge)]
+        [InlineData("host01..51", RangeTooLarge)]
+        [InlineData("192.168.1.1..51", RangeTooLarge)]
         [InlineData("192.168.1.1+99999999999", CountTooLarge)]
         [InlineData("192.168.1.1+99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999", CountTooLarge)]
         [InlineData("web01+99999999999", CountTooLarge)]

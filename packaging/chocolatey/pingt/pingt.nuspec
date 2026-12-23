@@ -18,9 +18,9 @@
 
 - **Timestamps:** every line carries the date and time down to the millisecond.
 - **Outage analysis:** when you stop it, Pingt lists every outage as a separate period with start, end and duration.
-- **Several targets at once:** with `server01..03` or `192.168.1.10..14`, Pingt opens a separate window or Windows Terminal tab for each target.
+- **Several targets at once:** with `server01..03` or `192.168.1.10..14`, Pingt shows all targets in one live table.
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the taskbar too.
-- **Log file:** with `-o`, Pingt also writes everything to a file, one file per target when pinging several.
+- **Log file:** with `-o`, Pingt also writes everything to a file.
 - **Familiar options:** Pingt understands the usual ping options `-a -i -l -n -w -4 -6`.
 
 Pingt is a portable command line program. After installing, the `pingt` command is available in every console window.</description>

@@ -72,6 +72,9 @@
   <data name="PingingWithoutHostName" xml:space="preserve">
     <value>Ping wird ausgeführt für {0} mit {1} Bytes Daten:</value>
   </data>
+  <data name="PingingMultipleTargets" xml:space="preserve">
+    <value>Ping wird ausgeführt für {0} Ziele mit {1} Bytes Daten:</value>
+  </data>
   <data name="ReplyFrom" xml:space="preserve">
     <value>Antwort von {0}: seq={1} Bytes={2}</value>
   </data>
@@ -95,6 +98,48 @@
   </data>
   <data name="StatusLineWithSlow" xml:space="preserve">
     <value>Läuft seit {0} - {1} gesendet, {2} verloren, {3} langsam</value>
+  </data>
+  <data name="TableStatusLine" xml:space="preserve">
+    <value>Läuft seit {0} - {1}</value>
+  </data>
+  <data name="TableKeyHint" xml:space="preserve">
+    <value>{0}: Statistik, {1}: Beenden</value>
+  </data>
+  <data name="SummaryReachable" xml:space="preserve">
+    <value>{0} OK</value>
+  </data>
+  <data name="SummaryOutage" xml:space="preserve">
+    <value>{0} ausgefallen</value>
+  </data>
+  <data name="SummaryUnreachable" xml:space="preserve">
+    <value>{0} nicht erreichbar</value>
+  </data>
+  <data name="MoreTargets" xml:space="preserve">
+    <value>+ {0} weitere</value>
+  </data>
+  <data name="TargetReachable" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="TargetOutage" xml:space="preserve">
+    <value>Ausfall seit {0}</value>
+  </data>
+  <data name="TargetUnreachable" xml:space="preserve">
+    <value>Nicht erreichbar</value>
+  </data>
+  <data name="TargetHostNotFound" xml:space="preserve">
+    <value>Host nicht gefunden</value>
+  </data>
+  <data name="StatusChanges" xml:space="preserve">
+    <value>Statuswechsel:</value>
+  </data>
+  <data name="StatusChangeOutage" xml:space="preserve">
+    <value>Ausfall</value>
+  </data>
+  <data name="StatusChangeReachable" xml:space="preserve">
+    <value>Erreichbar nach {0}, {1} verloren</value>
+  </data>
+  <data name="StatusChangeReachableAgain" xml:space="preserve">
+    <value>Wieder erreichbar nach {0}, {1} verloren</value>
   </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>Allgemeiner Fehler</value>
@@ -171,6 +216,15 @@
   <data name="StatisticsFor" xml:space="preserve">
     <value>Ping-Statistik für {0}:</value>
   </data>
+  <data name="StatisticsForMultipleTargets" xml:space="preserve">
+    <value>Ping-Statistik für {0} Ziele nach {1}:</value>
+  </data>
+  <data name="OutagesOfMultipleTargets" xml:space="preserve">
+    <value>Ausfälle:</value>
+  </data>
+  <data name="NoOutages" xml:space="preserve">
+    <value>Keine Ausfälle</value>
+  </data>
   <data name="ColumnSent" xml:space="preserve">
     <value>Gesendet</value>
   </data>
@@ -221,6 +275,18 @@
   </data>
   <data name="ColumnStatus" xml:space="preserve">
     <value>Status</value>
+  </data>
+  <data name="ColumnTarget" xml:space="preserve">
+    <value>Ziel</value>
+  </data>
+  <data name="ColumnAddress" xml:space="preserve">
+    <value>Adresse</value>
+  </data>
+  <data name="ColumnTime" xml:space="preserve">
+    <value>Zeit</value>
+  </data>
+  <data name="ColumnOutages" xml:space="preserve">
+    <value>Ausfälle</value>
   </data>
   <data name="RangeTotal" xml:space="preserve">
     <value>Gesamt</value>

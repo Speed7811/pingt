@@ -13,12 +13,12 @@ once – right in the familiar Windows console.
   end, duration and count.
 - **Response time statistics:** minimum, maximum, average, median, 95th percentile and jitter, so you see whether
   a connection is slow, unsteady or only has single outliers.
-- **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8` open
-  a separate window or Windows Terminal tab for each target (up to 10).
+- **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8`
+  show all targets in one live table with status, response times, losses and outages (up to 50).
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
   taskbar too.
-- **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
-  pinging several.
+- **Log file:** `-o` writes everything to a file in addition to the console output. With several targets, one file
+  contains the status changes and the statistics of all targets.
 - **Compact output:** `-q` shows only the start and end of each outage, for runs over days.
 - **Slow replies:** `-m 100` marks every reply above 100 ms with `(slow)` and in cyan, and counts them in the statistics.
 - **Colored output:** green, cyan for slow replies, yellow on losses, red on total failure.
@@ -83,7 +83,7 @@ pingt [options] target_name[..range|+count] [target_name ...]
 | `-v` | Print version and exit. |
 | `-h`, `--help`, `/?` | Print help and exit. |
 
-Target name modifiers (optional, choose one, max. 10 hosts):
+Target name modifiers (optional, choose one, max. 50 hosts):
 
 | Modifier | Example | Pings |
 |---|---|---|
@@ -94,7 +94,7 @@ Target name modifiers (optional, choose one, max. 10 hosts):
 | | `192.168.1.1+2` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
 | | `FE80::FFFD+2` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
 
-Several targets are separated by spaces or commas, each with its own modifier, up to 10 hosts in total. A target
+Several targets are separated by spaces or commas, each with its own modifier, up to 50 hosts in total. A target
 given twice is pinged once.
 
 | Targets | Pings |
@@ -106,6 +106,28 @@ given twice is pinged once.
 |---|---|
 | Ctrl+Break | Show statistics and continue. |
 | Ctrl+C | Stop pinging. |
+
+### Several targets
+
+With more than one target, Pingt shows a table that is updated continuously, with the latest status changes below:
+
+```
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                 Ctrl+Break: Statistics, Ctrl+C: Stop
+
+    Target    Address       Status             Time  Min.  Max.    Avg.  Sent           Lost  Outages
+    -------------------------------------------------------------------------------------------------
+    router    192.168.1.1   OK                  1ms   1ms   4ms  1.02ms   761         0 (0%)        0
+    server01  192.168.1.21  OK                  2ms   1ms   9ms  2.11ms   761      3 (0.39%)        2
+    server02  192.168.1.22  Down for 00:00:14     -   2ms  11ms  2.38ms   761     14 (1.84%)        1
+    printer   192.168.1.50  Unreachable           -   n/a   n/a     n/a   761  761 (100.00%)        1
+    -------------------------------------------------------------------------------------------------
+```
+
+- Ctrl+Break and the end of a run show the table with all targets and a list of all outages, sorted by time.
+- If the window is too small, targets with problems come first and the rest is only counted. In a narrow window,
+  less important columns are hidden.
+- `-m` adds the Slow column and shows slow targets in cyan. `-q` has no effect.
+- If the output is redirected to a file, Pingt writes the status changes line by line instead of the table.
 
 ### Statistics
 
@@ -133,9 +155,9 @@ the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 | `pingt -q server01` | Shows the first reply, then only the start and end of each outage. A line at the bottom counts the runtime, sent and lost requests. |
 | `pingt -m 100 server01` | Shows replies above 100 ms in cyan. |
 | `pingt -q -m 100 server01` | Like `-q`, but also shows when the replies become slow and normal again. |
-| `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
+| `pingt server01..03` | Pings server01, server02 and server03 and shows them in one table. |
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
-| `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02, each target in its own tab. |
+| `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02 and shows them in one table. |
 | `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
 | `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
 | `pingt -f -l 1472 192.168.1.1` | Sends 1500-byte packets that must not be fragmented, to test the MTU. |

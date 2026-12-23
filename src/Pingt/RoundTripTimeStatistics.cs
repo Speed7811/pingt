@@ -1,50 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading;
 
 namespace Pingt
 {
-    internal class RoundTripTimeStatistics
+    internal class RoundTripTimeStatistics : RoundTripTimeSummary
     {
         private const int PercentileRank = 95;
 
-        private readonly int? _slowThreshold;
         private readonly List<long> _roundTripTimes = new List<long>();
         private long[] _sortedRoundTripTimes;
-        private long _sum;
         private long _jitterSum;
-        private long _slowCount;
 
         public RoundTripTimeStatistics(int? slowThreshold = null)
+            : base(slowThreshold)
         {
-            _slowThreshold = slowThreshold;
-        }
-
-        public int Count
-        {
-            get
-            {
-                return _roundTripTimes.Count;
-            }
-        }
-
-        public long? SlowCount
-        {
-            get
-            {
-                return _slowThreshold.HasValue ? Interlocked.Read(ref _slowCount) : null;
-            }
-        }
-
-        public long? Minimum { get; private set; }
-        public long? Maximum { get; private set; }
-
-        public double? Average
-        {
-            get
-            {
-                return Count > 0 ? (double)_sum / Count : null;
-            }
         }
 
         public double? Jitter
@@ -86,28 +55,17 @@ namespace Pingt
             }
         }
 
-        public bool IsSlow(long roundTripTime)
+        public override void Add(long roundTripTime)
         {
-            return _slowThreshold.HasValue && roundTripTime > _slowThreshold.Value;
-        }
-
-        public void Add(long roundTripTime)
-        {
-            if (IsSlow(roundTripTime))
-            {
-                Interlocked.Increment(ref _slowCount);
-            }
-
             if (Count > 0)
             {
                 _jitterSum += Math.Abs(roundTripTime - _roundTripTimes[Count - 1]);
             }
 
-            Minimum = Math.Min(Minimum.GetValueOrDefault(long.MaxValue), roundTripTime);
-            Maximum = Math.Max(Maximum.GetValueOrDefault(long.MinValue), roundTripTime);
-            _sum += roundTripTime;
             _roundTripTimes.Add(roundTripTime);
             _sortedRoundTripTimes = null;
+
+            base.Add(roundTripTime);
         }
 
         private long[] GetSortedRoundTripTimes()

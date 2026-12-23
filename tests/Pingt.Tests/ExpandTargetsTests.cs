@@ -6,8 +6,8 @@ namespace Pingt.Tests
     public class ExpandTargetsTests
     {
         private const string TargetNameMissing = "IP address or host name must be specified.";
-        private const string TargetsTooMany = "Too many targets (max. 10 hosts).";
-        private const string RangeTooLarge = "Range is too large (max. 10 hosts).";
+        private const string TargetsTooMany = "Too many targets (max. 50 hosts).";
+        private const string RangeTooLarge = "Range is too large (max. 50 hosts).";
 
         [Fact]
         public void KeepsASingleTarget()
@@ -55,21 +55,21 @@ namespace Pingt.Tests
         }
 
         [Fact]
-        public void AllowsTenTargetsInTotal()
+        public void AllowsFiftyTargetsInTotal()
         {
-            Assert.Equal(10, Program.ExpandTargets(new[] { "host01..05", "web01+4" }).Count);
+            Assert.Equal(50, Program.ExpandTargets(new[] { "host01..25", "web01+24" }).Count);
         }
 
         [Fact]
         public void CountsTheLimitAfterRemovingDuplicates()
         {
-            Assert.Equal(10, Program.ExpandTargets(new[] { "host01..10", "host05", "host01+2" }).Count);
+            Assert.Equal(50, Program.ExpandTargets(new[] { "host01..50", "host05", "host01+2" }).Count);
         }
 
         [Theory]
-        [InlineData("host01..06", "web01+4", TargetsTooMany)]
-        [InlineData("router", "192.168.1.1..10", TargetsTooMany)]
-        [InlineData("router", "host01..11", RangeTooLarge)]
+        [InlineData("host01..26", "web01+24", TargetsTooMany)]
+        [InlineData("router", "192.168.1.1..50", TargetsTooMany)]
+        [InlineData("router", "host01..51", RangeTooLarge)]
         public void RejectsTooManyTargets(string first, string second, string message)
         {
             ParameterException exception = Assert.Throws<ParameterException>(() => Program.ExpandTargets(new[] { first, second }));

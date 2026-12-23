@@ -6,7 +6,7 @@ namespace Pingt
 {
     internal static partial class Program
     {
-        private class ConsoleGrid
+        internal class ConsoleGrid
         {
             private const int ColumnWidthPrefix = 4;
             private const int ColumnWidthDelimiter = 2;
@@ -50,6 +50,13 @@ namespace Pingt
 
             public void WriteLinesToConsole()
             {
+                WriteLines(GetLines());
+            }
+
+            public List<ConsoleLine> GetLines()
+            {
+                var lines = new List<ConsoleLine>();
+
                 // Measure max row length
                 var columnWidths = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 var columns = new Dictionary<string, Column>();
@@ -127,7 +134,7 @@ namespace Pingt
 
                         stringBuilder.Insert(0, new string(' ', ColumnWidthPrefix));
 
-                        WriteLine(stringBuilder.ToString());
+                        lines.Add(new ConsoleLine(stringBuilder.ToString(), null));
                     }
                     else if (row.GetType() == typeof(TextRow))
                     {
@@ -163,24 +170,19 @@ namespace Pingt
 
                         stringBuilder.Insert(0, new string(' ', ColumnWidthPrefix));
 
-                        if (textRow.Color == null)
-                        {
-                            WriteLine(stringBuilder.ToString());
-                        }
-                        else
-                        {
-                            WriteLineWithColor(stringBuilder.ToString(), textRow.Color);
-                        }
+                        lines.Add(new ConsoleLine(stringBuilder.ToString(), textRow.Color));
                     }
                     else if (row.GetType() == typeof(LineRow))
                     {
-                        WriteLine($"{"".PadRight(ColumnWidthPrefix)}{new string(LineChar, maxRowLength - ColumnWidthPrefix - 1)}");
+                        lines.Add(new ConsoleLine($"{"".PadRight(ColumnWidthPrefix)}{new string(LineChar, maxRowLength - ColumnWidthPrefix - 1)}", null));
                     }
                     else
                     {
                         throw new Exception($"Invalid row type: {typeof(LineRow)}");
                     }
                 }
+
+                return lines;
             }
 
             #region Nested Classes
