@@ -76,7 +76,7 @@ namespace Pingt.Tests
             target.AddReply(148, s_startTime.AddSeconds(2));
             Assert.Equal(header, GetHeader(table, target, s_startTime.AddSeconds(2)));
 
-            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(6));
+            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(6), s_startTime.AddSeconds(6));
             Assert.Equal(header, GetHeader(table, target, s_startTime.AddHours(23)));
 
             target.SetHostNotFound(s_startTime.AddSeconds(7));
@@ -91,7 +91,7 @@ namespace Pingt.Tests
             target.AddReply(1, s_startTime);
             string firstHeader = GetHeader(table, target, s_startTime);
 
-            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5));
+            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5), s_startTime.AddSeconds(5));
             string widenedHeader = GetHeader(table, target, s_startTime.AddDays(3));
             Assert.True(widenedHeader.Length > firstHeader.Length);
 
@@ -227,9 +227,9 @@ namespace Pingt.Tests
         {
             var target = new PingTarget("server01", s_startTime);
 
-            Assert.EndsWith("] server01: Nicht erreichbar - Zeitüberschreitung", GetText(target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4))));
+            Assert.EndsWith("] server01: Nicht erreichbar - Zeitüberschreitung", GetText(target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4), s_startTime.AddSeconds(4))));
             Assert.EndsWith("] server01: Erreichbar nach 00:00:10.000, 1 verloren", GetText(target.AddReply(1, s_startTime.AddSeconds(10))));
-            Assert.EndsWith("] server01: Ausfall - Zeitüberschreitung", GetText(target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(15))));
+            Assert.EndsWith("] server01: Ausfall - Zeitüberschreitung", GetText(target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(15), s_startTime.AddSeconds(15))));
             Assert.EndsWith("] server01: Wieder erreichbar nach 00:00:02.500, 1 verloren", GetText(target.AddReply(1, s_startTime.AddSeconds(17.5))));
         }
 
@@ -238,20 +238,20 @@ namespace Pingt.Tests
         {
             PingTarget server02 = CreateTarget("server02", "192.168.1.22");
             server02.AddReply(1, s_startTime);
-            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20));
+            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20), s_startTime.AddSeconds(20));
             server02.AddReply(1, s_startTime.AddSeconds(42.03));
-            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(60));
+            server02.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(60), s_startTime.AddSeconds(60));
             server02.AddReply(1, s_startTime.AddSeconds(61));
 
             PingTarget printer = CreateTarget("drucker", "192.168.1.50");
-            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4));
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4), s_startTime.AddSeconds(4));
 
             PingTarget router = CreateTarget("router", "192.168.1.1");
             router.AddReply(1, s_startTime);
 
             PingTarget server01 = CreateTarget("server01", "192.168.1.21");
             server01.AddReply(1, s_startTime);
-            server01.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5));
+            server01.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5), s_startTime.AddSeconds(5));
             server01.AddReply(1, s_startTime.AddSeconds(7));
 
             List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(new[] { server02, printer, router, server01 }, 0, s_startTime, s_now);
@@ -301,7 +301,7 @@ namespace Pingt.Tests
             PingTarget router = CreateTarget("router", "192.168.1.1");
             PingTarget printer = CreateTarget("drucker", "192.168.1.50");
             router.AddReply(1, s_startTime);
-            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4));
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4), s_startTime.AddSeconds(4));
             table.ToggleUnreachableTargets();
 
             List<string> GetRows() => table.GetScreenLines(new[] { printer.GetSnapshot(), router.GetSnapshot() }, s_startTime, s_now, Width, Height).Skip(5).Select(line => line.Text.Split(' ')[0]).ToList();
@@ -312,7 +312,7 @@ namespace Pingt.Tests
             Assert.Equal(new[] { "drucker", "router" }, GetRows().Take(2));
             Assert.Equal(3, GetRows().Count);
 
-            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20));
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20), s_startTime.AddSeconds(20));
             Assert.Equal(new[] { "drucker", "router" }, GetRows().Take(2));
         }
 
@@ -376,15 +376,15 @@ namespace Pingt.Tests
 
             PingTarget server01 = CreateTarget("server01", "192.168.1.21");
             server01.AddReply(2, s_startTime);
-            server01.AddLoss("Request timed out", s_startTime.AddSeconds(5));
+            server01.AddLoss("Request timed out", s_startTime.AddSeconds(5), s_startTime.AddSeconds(5));
             server01.AddReply(4, s_startTime.AddSeconds(7));
 
             PingTarget server02 = CreateTarget("server02", "192.168.1.22");
             server02.AddReply(2, s_startTime);
-            server02.AddLoss("Request timed out", s_now.AddSeconds(-14));
+            server02.AddLoss("Request timed out", s_now.AddSeconds(-14), s_now.AddSeconds(-14));
 
             PingTarget printer = CreateTarget("drucker", "192.168.1.50");
-            printer.AddLoss("Request timed out", s_startTime.AddSeconds(4));
+            printer.AddLoss("Request timed out", s_startTime.AddSeconds(4), s_startTime.AddSeconds(4));
 
             return new[] { router, server01, server02, printer };
         }

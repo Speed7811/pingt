@@ -154,6 +154,7 @@ namespace Pingt
                         await Task.Delay(PingPauseTime, cancellation.Token);
                     }
 
+                    DateTime sendTime = DateTime.UtcNow;
                     PingReply reply = await SendPingAsync(ping, address, buffer, options, settings.Timeout);
 
                     if (cancellation.IsCancellationRequested)
@@ -163,7 +164,7 @@ namespace Pingt
 
                     reportStatusChange(reply?.Status == IPStatus.Success
                         ? target.AddReply(reply.RoundtripTime, DateTime.UtcNow)
-                        : target.AddLoss(reply == null ? Strings.StatusGeneralFailure : GetStatusText(reply.Status), DateTime.UtcNow));
+                        : target.AddLoss(reply == null ? Strings.StatusGeneralFailure : GetStatusText(reply.Status), sendTime, DateTime.UtcNow));
                 }
             }
             catch (OperationCanceledException)

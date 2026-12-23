@@ -31,14 +31,15 @@ namespace Pingt.Tests
             var target = new PingTarget("router", s_startTime);
             target.AddReply(2, At(1));
 
-            StatusChange start = target.AddLoss("Request timed out", At(5));
+            StatusChange start = target.AddLoss("Request timed out", At(1), At(5));
             Assert.Equal(TargetState.Outage, start.State);
             Assert.Equal("Request timed out", start.Reason);
-            Assert.Null(target.AddLoss("Request timed out", At(9)));
+            Assert.Equal(At(5), start.Time);
+            Assert.Null(target.AddLoss("Request timed out", At(5), At(9)));
 
             StatusChange end = target.AddReply(3, At(12));
             Assert.Equal(TargetState.Reachable, end.State);
-            Assert.Equal(new Outage("router", At(5), At(12), 2, true), end.EndedOutage);
+            Assert.Equal(new Outage("router", At(1), At(12), 2, true), end.EndedOutage);
             Assert.Null(target.AddReply(3, At(13)));
         }
 
@@ -47,12 +48,12 @@ namespace Pingt.Tests
         {
             var target = new PingTarget("printer", s_startTime);
 
-            Assert.Equal(TargetState.Unreachable, target.AddLoss("Request timed out", At(4)).State);
+            Assert.Equal(TargetState.Unreachable, target.AddLoss("Request timed out", At(0), At(4)).State);
             Assert.Equal(s_startTime, target.GetSnapshot().OutageStartTime);
 
             StatusChange end = target.AddReply(3, At(12));
             Assert.False(end.EndedOutage.WasReachedBefore);
-            Assert.Equal(TargetState.Outage, target.AddLoss("Request timed out", At(14)).State);
+            Assert.Equal(TargetState.Outage, target.AddLoss("Request timed out", At(10), At(14)).State);
         }
 
         [Fact]
@@ -61,9 +62,9 @@ namespace Pingt.Tests
             var target = new PingTarget("router", s_startTime, 100);
             target.AddReply(2, At(1));
             target.AddReply(148, At(2));
-            target.AddLoss("Request timed out", At(6));
+            target.AddLoss("Request timed out", At(2), At(6));
             target.AddReply(3, At(7));
-            target.AddLoss("Request timed out", At(11));
+            target.AddLoss("Request timed out", At(7), At(11));
 
             PingTargetSnapshot snapshot = target.GetSnapshot();
 
@@ -76,7 +77,7 @@ namespace Pingt.Tests
             Assert.Equal(148, snapshot.Maximum);
             Assert.Equal(51, snapshot.Average);
             Assert.Null(snapshot.LastRoundTripTime);
-            Assert.Equal(At(11), snapshot.OutageStartTime);
+            Assert.Equal(At(7), snapshot.OutageStartTime);
             Assert.Equal(2, target.GetOutages().Count);
         }
 

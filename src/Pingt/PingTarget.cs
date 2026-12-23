@@ -62,7 +62,7 @@ namespace Pingt
             }
         }
 
-        public StatusChange AddLoss(string reason, DateTime time)
+        public StatusChange AddLoss(string reason, DateTime sendTime, DateTime time)
         {
             lock (_lock)
             {
@@ -79,7 +79,7 @@ namespace Pingt
                 bool wasReachedBefore = _state == TargetState.Reachable;
 
                 _state = wasReachedBefore ? TargetState.Outage : TargetState.Unreachable;
-                _outages.Add(new Outage(_name, wasReachedBefore ? time : _startTime, null, 1, wasReachedBefore));
+                _outages.Add(new Outage(_name, wasReachedBefore ? sendTime : _startTime, null, 1, wasReachedBefore));
 
                 return new StatusChange(time, _name, _state, reason, null);
             }
