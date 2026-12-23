@@ -20,7 +20,7 @@ namespace Pingt
         private const string AppName = "Pingt";
         private static readonly string s_appVersion = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Program).Assembly).InformationalVersion;
 
-        private const int MaxParallelPingHosts = 50;
+        private const int MaxParallelPingHosts = 256;
 
         private const string CrashReportDateTimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
 

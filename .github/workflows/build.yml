@@ -96,10 +96,13 @@ jobs:
             if ($table -notmatch "(?m)^$address +OK .* 0/2 \(0%\) +0\r?$") { throw "$address did not reply twice in the table: $table" }
           }
           if ($table -notmatch 'unknown-host\.invalid\. +Unknown host') { throw "The unknown host is missing in the table: $table" }
-          $countLimit = & $exe -n 1 127.0.0.1+50 | Out-String
-          if ($countLimit -notmatch 'Count is too large') { throw "127.0.0.1+50 was not rejected: $countLimit" }
-          $rangeLimit = & $exe -n 1 127.0.0.1..51 | Out-String
-          if ($rangeLimit -notmatch 'Range is too large') { throw "127.0.0.1..51 was not rejected: $rangeLimit" }
+          $manyTargets = (& $exe -n 2 127.0.0.1+255) -join "`n"
+          $replyingTargetCount = [regex]::Matches($manyTargets, '(?m)^127\.0\.[01]\.\d+ +OK .* 0/2 \(0%\) +0\r?$').Count
+          if ($replyingTargetCount -ne 256) { throw "Only $replyingTargetCount of 256 targets replied twice: $manyTargets" }
+          $countLimit = & $exe -n 1 127.0.0.1+256 | Out-String
+          if ($countLimit -notmatch 'Count is too large') { throw "127.0.0.1+256 was not rejected: $countLimit" }
+          $rangeLimit = & $exe -n 1 127.0.0.1..1.1 | Out-String
+          if ($rangeLimit -notmatch 'Range is too large') { throw "127.0.0.1..1.1 was not rejected: $rangeLimit" }
           & $exe -n 2 -o "$env:RUNNER_TEMP/pingt.log" ::1
           Get-Content "$env:RUNNER_TEMP/pingt.log"
 

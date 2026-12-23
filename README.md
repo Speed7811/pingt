@@ -14,7 +14,7 @@ once – right in the familiar Windows console.
 - **Response time statistics:** minimum, maximum, average, median, 95th percentile and jitter, so you see whether
   a connection is slow, unsteady or only has single outliers.
 - **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8`
-  show all targets in one live table with status, response times, losses and outages (up to 50).
+  show all targets in one live table with status, response times, losses and outages (up to 256).
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
   taskbar too.
 - **Log file:** `-o` writes everything to a file in addition to the console output. With several targets, one file
@@ -83,7 +83,7 @@ pingt [options] target_name[..range|+count] [target_name ...]
 | `-v` | Print version and exit. |
 | `-h`, `--help`, `/?` | Print help and exit. |
 
-Target name modifiers (optional, choose one, max. 50 hosts):
+Target name modifiers (optional, choose one, max. 256 hosts):
 
 | Modifier | Example | Pings |
 |---|---|---|
@@ -94,7 +94,7 @@ Target name modifiers (optional, choose one, max. 50 hosts):
 | | `192.168.1.1+2` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
 | | `FE80::FFFD+2` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
 
-Several targets are separated by spaces or commas, each with its own modifier, up to 50 hosts in total. A target
+Several targets are separated by spaces or commas, each with its own modifier, up to 256 hosts in total. A target
 given twice is pinged once.
 
 | Targets | Pings |
@@ -124,6 +124,7 @@ server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms    4ms    
 --------------------------------------------------------------------------------------------------------------------
 ```
 
+- With many targets, the pings are spread over each second instead of being sent all at once.
 - The title bar shows how many targets are OK, down and unreachable, here `2/1/1`.
 - The Lost column shows lost and sent requests, for example 3 of 761.
 - Ctrl+Break lists all outages so far and continues, with the targets in the same order as in the table. The end of a
@@ -169,6 +170,7 @@ the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
 | `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02 and shows them in one table. |
 | `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
+| `pingt 192.168.1.1..254` | Pings all addresses of a network. Press H to hide the unused ones. |
 | `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
 | `pingt -f -l 1472 192.168.1.1` | Sends 1500-byte packets that must not be fragmented, to test the MTU. |
 

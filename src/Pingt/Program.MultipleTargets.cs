@@ -13,6 +13,7 @@ namespace Pingt
     internal static partial class Program
     {
         private const int PingPauseTime = 1000;
+        private const int MaxStartInterval = 10;
         private const int ScreenRefreshInterval = 500;
         private const int KeyCheckInterval = 50;
         private const ConsoleKey ToggleUnreachableTargetsKey = ConsoleKey.H;
@@ -54,7 +55,7 @@ namespace Pingt
                 }
             }
 
-            Task pingTask = Task.WhenAll(targets.Select((target, index) => PingTargetAsync(target, hosts[index], args, settings, ReportStatusChange, cancellation)));
+            Task pingTask = Task.WhenAll(targets.Select((target, index) => PingTargetAsync(target, hosts[index], GetStartDelay(index, targets.Count), args, settings, ReportStatusChange, cancellation)));
 
             var waitHandles = new WaitHandle[5];
             waitHandles[(int)MultipleTargetsWaitHandleIndex.Shutdown] = shutdownEvent;
@@ -107,6 +108,11 @@ namespace Pingt
             PrintMultipleTargetsStatistics(targets, startTime, table);
         }
 
+        internal static int GetStartDelay(int targetIndex, int targetCount)
+        {
+            return Math.Min(targetIndex * PingPauseTime / targetCount, targetIndex * MaxStartInterval);
+        }
+
         private static async Task WatchKeysAsync(EventWaitHandle toggleUnreachableTargetsEvent, CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
@@ -123,10 +129,12 @@ namespace Pingt
             }
         }
 
-        private static async Task PingTargetAsync(PingTarget target, string host, ArgumentCollection args, PingSettings settings, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
+        private static async Task PingTargetAsync(PingTarget target, string host, int startDelay, ArgumentCollection args, PingSettings settings, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
         {
             try
             {
+                await Task.Delay(startDelay, cancellation.Token);
+
                 System.Net.IPAddress address = await Task.Factory.StartNew(() => ResolveTarget(target, host, args), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
                 if (address == null)
