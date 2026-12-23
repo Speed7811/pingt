@@ -89,10 +89,17 @@ jobs:
           & $exe -n 2 -l 100 -i 64 -w 500 127.0.0.1
           & $exe -n 1 127.0.0.1..2
           & $exe -n 1 127.0.0.1+2
-          $countLimit = & $exe 127.0.0.1+10 | Out-String
-          if ($countLimit -notmatch 'Count is too large') { throw "127.0.0.1+10 was not rejected: $countLimit" }
-          $rangeLimit = & $exe 127.0.0.1..11 | Out-String
-          if ($rangeLimit -notmatch 'Range is too large') { throw "127.0.0.1..11 was not rejected: $rangeLimit" }
+          $table = & $exe -n 2 127.0.0.1 ::1 unknown-host.invalid. | Out-String
+          $table
+          if ($table -notmatch 'Ping statistics for 3 targets') { throw "Several targets have no common statistics: $table" }
+          foreach ($address in '127\.0\.0\.1', '::1') {
+            if ($table -notmatch "(?m)^ +$address +OK .* 2 +0 \(0%\) +0\r?$") { throw "$address did not reply twice in the table: $table" }
+          }
+          if ($table -notmatch 'unknown-host\.invalid\. +Host not found') { throw "The unknown host is missing in the table: $table" }
+          $countLimit = & $exe -n 1 127.0.0.1+50 | Out-String
+          if ($countLimit -notmatch 'Count is too large') { throw "127.0.0.1+50 was not rejected: $countLimit" }
+          $rangeLimit = & $exe -n 1 127.0.0.1..51 | Out-String
+          if ($rangeLimit -notmatch 'Range is too large') { throw "127.0.0.1..51 was not rejected: $rangeLimit" }
           & $exe -n 2 -o "$env:RUNNER_TEMP/pingt.log" ::1
           Get-Content "$env:RUNNER_TEMP/pingt.log"
 
