@@ -100,28 +100,13 @@
     <value>Läuft seit {0} - {1} gesendet, {2} verloren, {3} langsam</value>
   </data>
   <data name="TableStatusLine" xml:space="preserve">
-    <value>Läuft seit {0} - {1}</value>
+    <value>Läuft seit {0} - {1} OK, {2} ausgefallen, {3} nicht erreichbar</value>
   </data>
   <data name="KeyHintHide" xml:space="preserve">
     <value>{0}: Ausblenden</value>
   </data>
   <data name="KeyHintShow" xml:space="preserve">
     <value>{0}: Einblenden</value>
-  </data>
-  <data name="KeyHintOutages" xml:space="preserve">
-    <value>{0}: Ausfälle</value>
-  </data>
-  <data name="KeyHintStop" xml:space="preserve">
-    <value>{0}: Beenden</value>
-  </data>
-  <data name="SummaryReachable" xml:space="preserve">
-    <value>{0} OK</value>
-  </data>
-  <data name="SummaryOutage" xml:space="preserve">
-    <value>{0} ausgefallen</value>
-  </data>
-  <data name="SummaryUnreachable" xml:space="preserve">
-    <value>{0} nicht erreichbar</value>
   </data>
   <data name="MoreTargets" xml:space="preserve">
     <value>+ {0} weitere</value>

@@ -181,26 +181,6 @@ namespace Pingt
                 return target.State is TargetState.Unreachable or TargetState.HostNotFound;
             }
 
-            private static string GetSummaryText(IReadOnlyCollection<PingTargetSnapshot> targets)
-            {
-                (int reachableCount, int outageCount, int unreachableCount) = CountStates(targets);
-
-                var parts = new List<string>();
-                parts.Add(string.Format(Strings.SummaryReachable, reachableCount));
-
-                if (outageCount > 0)
-                {
-                    parts.Add(string.Format(Strings.SummaryOutage, outageCount));
-                }
-
-                if (unreachableCount > 0)
-                {
-                    parts.Add(string.Format(Strings.SummaryUnreachable, unreachableCount));
-                }
-
-                return string.Join(", ", parts);
-            }
-
             public static ConsoleLine GetStatusChangeLine(StatusChange statusChange)
             {
                 return new ConsoleLine($"[{statusChange.Time.ToLocalTime().ToString(GetDateTimePattern(true))}] {statusChange.TargetName}: {GetStatusChangeText(statusChange)}", GetStateColor(statusChange.State, false));
@@ -227,38 +207,18 @@ namespace Pingt
 
             private string GetHeaderText(IReadOnlyCollection<PingTargetSnapshot> targets, TimeSpan duration, int tableWidth, int width)
             {
-                string text = string.Format(Strings.TableStatusLine, GetDurationText(duration, false), GetSummaryText(targets));
-                List<string> keyHints = GetKeyHints(targets);
+                (int reachableCount, int outageCount, int unreachableCount) = CountStates(targets);
+                string text = string.Format(Strings.TableStatusLine, GetDurationText(duration, false), reachableCount, outageCount, unreachableCount);
 
-                while (keyHints.Count > 0)
+                if (!AcceptsKeys || (!_hidesUnreachableTargets && unreachableCount == 0))
                 {
-                    string keyHint = string.Join(", ", keyHints);
-                    string textWithKeyHint = text.PadRight(Math.Max(text.Length + KeyHintDistance, tableWidth - keyHint.Length)) + keyHint;
-
-                    if (textWithKeyHint.Length <= width)
-                    {
-                        return textWithKeyHint;
-                    }
-
-                    keyHints.RemoveAt(keyHints.Count - 1);
+                    return text;
                 }
 
-                return text;
-            }
+                string keyHint = string.Format(_hidesUnreachableTargets ? Strings.KeyHintShow : Strings.KeyHintHide, ToggleUnreachableTargetsKey);
+                string textWithKeyHint = text.PadRight(Math.Max(text.Length + KeyHintDistance, tableWidth - keyHint.Length)) + keyHint;
 
-            private List<string> GetKeyHints(IReadOnlyCollection<PingTargetSnapshot> targets)
-            {
-                var keyHints = new List<string>();
-
-                if (AcceptsKeys && (_hidesUnreachableTargets || targets.Any(IsUnreachable)))
-                {
-                    keyHints.Add(string.Format(_hidesUnreachableTargets ? Strings.KeyHintShow : Strings.KeyHintHide, ToggleUnreachableTargetsKey));
-                }
-
-                keyHints.Add(string.Format(Strings.KeyHintOutages, Strings.KeyCtrlBreak));
-                keyHints.Add(string.Format(Strings.KeyHintStop, Strings.KeyCtrlC));
-
-                return keyHints;
+                return textWithKeyHint.Length <= width ? textWithKeyHint : text;
             }
 
             private static IEnumerable<string> GetColumnNames(IReadOnlyList<PingTargetSnapshot> targets)

@@ -18,7 +18,7 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar                                Strg+Untbr: Ausfälle, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar",
                 "",
                 "Ziel                     Status             Zeit   Min.   Max.    Mittel    Median    95%    Jitter             Verloren  Ausfälle",
                 "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
@@ -273,13 +273,14 @@ namespace Pingt.Tests
 
             List<string> texts = GetScreenTexts();
             Assert.Equal(11, texts.Count);
-            Assert.EndsWith("  H: Ausblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", texts[1]);
+            Assert.EndsWith("  H: Ausblenden", texts[1]);
+            Assert.Equal(texts[3].Length, texts[1].Length);
 
             table.ToggleUnreachableTargets();
             List<string> remainingTexts = GetScreenTexts();
             Assert.Equal(10, remainingTexts.Count);
             Assert.Contains("2 OK, 1 ausgefallen, 2 nicht erreichbar", remainingTexts[1]);
-            Assert.EndsWith("  H: Einblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", remainingTexts[1]);
+            Assert.EndsWith("  H: Einblenden", remainingTexts[1]);
             Assert.Equal(texts.Skip(3).Take(5), remainingTexts.Skip(3).Take(5));
             Assert.Equal("+ 2 nicht erreichbar (ausgeblendet)", remainingTexts[8]);
             Assert.Equal(remainingTexts.Skip(3), table.GetTableLines(targets, s_now).Select(line => line.Text));
@@ -324,10 +325,8 @@ namespace Pingt.Tests
 
             string GetStatusLine(bool acceptsKeys, PingTargetSnapshot[] targets, int width = WideWidth) => new Program.TargetTable { AcceptsKeys = acceptsKeys }.GetScreenLines(targets, s_startTime, s_now, width, Height)[1].Text;
 
-            Assert.DoesNotContain("H: ", GetStatusLine(true, reachableTargets));
+            Assert.Equal("Läuft seit 00:12:41 - 2 OK, 0 ausgefallen, 0 nicht erreichbar", GetStatusLine(true, reachableTargets));
             Assert.DoesNotContain("H: ", GetStatusLine(false, allTargets));
-            Assert.Contains("H: Ausblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", GetStatusLine(true, allTargets));
-            Assert.EndsWith("H: Ausblenden, Strg+Untbr: Ausfälle", GetStatusLine(true, allTargets, 105));
             Assert.EndsWith("H: Ausblenden", GetStatusLine(true, allTargets, 90));
             Assert.EndsWith("1 nicht erreichbar", GetStatusLine(true, allTargets, 70));
         }

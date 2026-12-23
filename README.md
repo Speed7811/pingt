@@ -113,7 +113,7 @@ given twice is pinged once.
 With more than one target, Pingt shows a table that is updated continuously:
 
 ```
-Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                        H: Hide, Ctrl+Break: Outages, Ctrl+C: Stop
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                                                           H: Hide
 
 Target                   Status          Time   Min.   Max.      Avg.    95%    Jitter                 Lost  Outages
 --------------------------------------------------------------------------------------------------------------------
