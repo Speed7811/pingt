@@ -8,16 +8,18 @@ namespace Pingt
     {
         internal class ConsoleGrid
         {
-            private const int ColumnWidthPrefix = 4;
-            private const int ColumnWidthDelimiter = 2;
+            private const int DefaultIndent = 4;
+            public const int ColumnWidthDelimiter = 2;
 
             private const char LineChar = '―';
 
             private List<Column> _columns;
             private List<Row> _rows;
+            private readonly int _indent;
 
-            public ConsoleGrid(IEnumerable<Column> columns)
+            public ConsoleGrid(IEnumerable<Column> columns, int indent = DefaultIndent)
             {
+                _indent = indent;
                 _columns = new List<Column>(columns);
                 _rows = new List<Row>();
             }
@@ -63,7 +65,7 @@ namespace Pingt
 
                 foreach (Column column in _columns)
                 {
-                    columnWidths.Add(column.Name, 0);
+                    columnWidths.Add(column.Name, column.MinimumWidth);
                     columns.Add(column.Name, column);
                 }
 
@@ -73,7 +75,7 @@ namespace Pingt
                 {
                     if (row.GetType() == typeof(HeaderRow))
                     {
-                        int currentRowWidth = ColumnWidthPrefix + (ColumnWidthDelimiter * _columns.Count - 1);
+                        int currentRowWidth = _indent + (ColumnWidthDelimiter * _columns.Count - 1);
 
                         foreach (Column column in _columns)
                         {
@@ -85,7 +87,7 @@ namespace Pingt
                     }
                     else if (row.GetType() == typeof(TextRow))
                     {
-                        int currentRowWidth = ColumnWidthPrefix + (ColumnWidthDelimiter * _columns.Count - 1);
+                        int currentRowWidth = _indent + (ColumnWidthDelimiter * _columns.Count - 1);
 
                         foreach (KeyValuePair<string, string> rowColumnValue in ((TextRow)row).Values)
                         {
@@ -132,7 +134,7 @@ namespace Pingt
                             }
                         }
 
-                        stringBuilder.Insert(0, new string(' ', ColumnWidthPrefix));
+                        stringBuilder.Insert(0, new string(' ', _indent));
 
                         lines.Add(new ConsoleLine(stringBuilder.ToString(), null));
                     }
@@ -168,13 +170,13 @@ namespace Pingt
                             }
                         }
 
-                        stringBuilder.Insert(0, new string(' ', ColumnWidthPrefix));
+                        stringBuilder.Insert(0, new string(' ', _indent));
 
                         lines.Add(new ConsoleLine(stringBuilder.ToString(), textRow.Color));
                     }
                     else if (row.GetType() == typeof(LineRow))
                     {
-                        lines.Add(new ConsoleLine($"{"".PadRight(ColumnWidthPrefix)}{new string(LineChar, maxRowLength - ColumnWidthPrefix - 1)}", null));
+                        lines.Add(new ConsoleLine($"{"".PadRight(_indent)}{new string(LineChar, maxRowLength - _indent - 1)}", null));
                     }
                     else
                     {
@@ -195,14 +197,16 @@ namespace Pingt
 
             public class Column
             {
-                public Column(string name, TextAlignment textAlignment)
+                public Column(string name, TextAlignment textAlignment, int minimumWidth = 0)
                 {
                     Name = name;
                     TextAlignment = textAlignment;
+                    MinimumWidth = minimumWidth;
                 }
 
                 public string Name { get; }
                 public TextAlignment TextAlignment { get; }
+                public int MinimumWidth { get; }
             }
 
             public class RowColumnValue

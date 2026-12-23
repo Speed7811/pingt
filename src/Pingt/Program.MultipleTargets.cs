@@ -29,6 +29,7 @@ namespace Pingt
             List<PingTarget> targets = hosts.Select(host => new PingTarget(host, startTime, settings.SlowThreshold)).ToList();
             var reportedStatusChanges = new ConcurrentQueue<StatusChange>();
             var statusChanges = new List<StatusChange>();
+            var table = new TargetTable();
 
             var cancellation = new CancellationTokenSource();
             var shutdownEvent = new ManualResetEvent(false);
@@ -62,7 +63,7 @@ namespace Pingt
 
             while (!isFinished)
             {
-                RefreshTargets(targets, reportedStatusChanges, statusChanges, startTime, screen);
+                RefreshTargets(targets, reportedStatusChanges, statusChanges, startTime, table, screen);
 
                 switch (WaitHandle.WaitAny(waitHandles, ScreenRefreshInterval))
                 {
@@ -75,7 +76,7 @@ namespace Pingt
                     case (int)MultipleTargetsWaitHandleIndex.PrintStatistics:
 
                         screen?.Clear();
-                        PrintMultipleTargetsStatistics(targets, startTime, false);
+                        PrintMultipleTargetsStatistics(targets, startTime, table, false);
                         break;
                 }
             }
@@ -87,9 +88,9 @@ namespace Pingt
                 pingTask.GetAwaiter().GetResult();
             }
 
-            RefreshTargets(targets, reportedStatusChanges, statusChanges, startTime, screen);
+            RefreshTargets(targets, reportedStatusChanges, statusChanges, startTime, table, screen);
             screen?.Clear();
-            PrintMultipleTargetsStatistics(targets, startTime, true);
+            PrintMultipleTargetsStatistics(targets, startTime, table, true);
         }
 
         private static async Task PingTargetAsync(PingTarget target, string host, ArgumentCollection args, PingSettings settings, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
@@ -164,7 +165,7 @@ namespace Pingt
             return address;
         }
 
-        private static void RefreshTargets(IReadOnlyList<PingTarget> targets, ConcurrentQueue<StatusChange> reportedStatusChanges, List<StatusChange> statusChanges, DateTime startTime, LiveScreen screen)
+        private static void RefreshTargets(IReadOnlyList<PingTarget> targets, ConcurrentQueue<StatusChange> reportedStatusChanges, List<StatusChange> statusChanges, DateTime startTime, TargetTable table, LiveScreen screen)
         {
             while (reportedStatusChanges.TryDequeue(out StatusChange statusChange))
             {
@@ -192,10 +193,10 @@ namespace Pingt
 
             Console.Title = $"{AppName} - {TargetTable.GetSummaryText(snapshots)} - {GetDurationText(now.Subtract(startTime), false)}";
 
-            screen?.Draw((width, height) => TargetTable.GetScreenLines(snapshots, statusChanges, startTime, now, width, height));
+            screen?.Draw((width, height) => table.GetScreenLines(snapshots, statusChanges, startTime, now, width, height));
         }
 
-        private static void PrintMultipleTargetsStatistics(IReadOnlyList<PingTarget> targets, DateTime startTime, bool isFinished)
+        private static void PrintMultipleTargetsStatistics(IReadOnlyList<PingTarget> targets, DateTime startTime, TargetTable table, bool isFinished)
         {
             List<PingTargetSnapshot> snapshots = targets.Select(target => target.GetSnapshot()).ToList();
             List<Outage> outages = targets.SelectMany(target => target.GetOutages()).ToList();
@@ -203,7 +204,7 @@ namespace Pingt
 
             WriteLine(Environment.NewLine + string.Format(Strings.StatisticsForMultipleTargets, targets.Count, GetDurationText(now.Subtract(startTime), false)));
             WriteLine();
-            WriteLines(TargetTable.GetTableLines(snapshots, now));
+            WriteLines(table.GetTableLines(snapshots, now));
             WriteLine();
 
             if (outages.Count > 0)

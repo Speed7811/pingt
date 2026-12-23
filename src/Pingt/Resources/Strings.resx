@@ -120,6 +120,9 @@
   <data name="TargetReachable" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="TargetSlow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
   <data name="TargetOutage" xml:space="preserve">
     <value>Down for {0}</value>
   </data>

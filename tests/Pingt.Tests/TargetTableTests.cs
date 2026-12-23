@@ -17,15 +17,15 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar         Strg+Untbr: Statistik, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar               Strg+Untbr: Statistik, Strg+C: Beenden",
                 "",
-                "    Ziel      Adresse       Status                 Zeit  Min.  Max.  Mittel  Gesendet     Verloren  Ausfälle",
-                "    ――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
-                "    router    192.168.1.1   OK                      2ms   2ms   2ms     2ms         1       0 (0%)         0",
-                "    server01  192.168.1.21  OK                      4ms   2ms   4ms     3ms         3   1 (33,33%)         1",
-                "    server02  192.168.1.22  Ausfall seit 00:00:14     -   2ms   2ms     2ms         2   1 (50,00%)         1",
-                "    drucker   192.168.1.50  Nicht erreichbar          -   n/a   n/a     n/a         1  1 (100,00%)         1",
-                "    ――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
+                "Ziel      Adresse          Status                  Zeit   Min.   Max.    Mittel  Gesendet       Verloren  Ausfälle",
+                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
+                "router    192.168.1.1      OK                       2ms    2ms    2ms       2ms         1         0 (0%)         0",
+                "server01  192.168.1.21     OK                       4ms    2ms    4ms       3ms         3     1 (33,33%)         1",
+                "server02  192.168.1.22     Ausfall seit 00:00:14      -    2ms    2ms       2ms         2     1 (50,00%)         1",
+                "drucker   192.168.1.50     Nicht erreichbar           -    n/a    n/a       n/a         1    1 (100,00%)         1",
+                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
             }, GetTexts(GetTargets(), Width, Height));
         }
 
@@ -45,8 +45,76 @@ namespace Pingt.Tests
 
             ConsoleLine line = GetLines(new[] { target }, Width, Height)[5];
 
-            Assert.Equal("    router  192.168.1.1  OK (langsam)  148ms  148ms  148ms   148ms         1    0 (0%)  1 (100,00%)         0", line.Text);
+            Assert.Matches("^router  Langsam  +148ms  148ms  148ms     148ms         1         0 \\(0%\\)  1 \\(100,00%\\)         0$", line.Text);
             Assert.Equal(ConsoleColor.Cyan, line.Color);
+        }
+
+        [Fact]
+        public void KeepsTheLayoutWhenTheStateChanges()
+        {
+            var table = new Program.TargetTable();
+            var target = new PingTarget("router", s_startTime, 100);
+
+            string header = GetHeader(table, target, s_startTime);
+
+            target.SetAddress("router", "192.168.178.250");
+            Assert.Equal(header, GetHeader(table, target, s_startTime));
+
+            target.AddReply(3, s_startTime.AddSeconds(1));
+            Assert.Equal(header, GetHeader(table, target, s_startTime.AddSeconds(1)));
+
+            target.AddReply(148, s_startTime.AddSeconds(2));
+            Assert.Equal(header, GetHeader(table, target, s_startTime.AddSeconds(2)));
+
+            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(6));
+            Assert.Equal(header, GetHeader(table, target, s_startTime.AddHours(23)));
+
+            target.SetHostNotFound(s_startTime.AddSeconds(7));
+            Assert.Equal(header, GetHeader(table, target, s_startTime.AddSeconds(7)));
+        }
+
+        [Fact]
+        public void NeverShrinksAWidenedColumn()
+        {
+            var table = new Program.TargetTable();
+            PingTarget target = CreateTarget("router", "192.168.1.1");
+            target.AddReply(1, s_startTime);
+            string firstHeader = GetHeader(table, target, s_startTime);
+
+            target.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5));
+            string widenedHeader = GetHeader(table, target, s_startTime.AddDays(3));
+            Assert.True(widenedHeader.Length > firstHeader.Length);
+
+            target.AddReply(1, s_startTime.AddDays(3));
+            Assert.Equal(widenedHeader, GetHeader(table, target, s_startTime.AddDays(3)));
+            Assert.Equal(widenedHeader, table.GetTableLines(new[] { target.GetSnapshot() }, s_startTime.AddDays(3))[0].Text);
+        }
+
+        [Theory]
+        [InlineData(60)]
+        [InlineData(90)]
+        [InlineData(119)]
+        public void ShowsTheSameColumnsAtTheEnd(int width)
+        {
+            var table = new Program.TargetTable();
+            List<PingTargetSnapshot> targets = GetTargets().Select(target => target.GetSnapshot()).ToList();
+
+            string header = table.GetScreenLines(targets, Array.Empty<StatusChange>(), s_startTime, s_now, width, Height)[3].Text;
+
+            Assert.Equal(header, table.GetTableLines(targets, s_now)[0].Text);
+        }
+
+        [Fact]
+        public void FitsIntoTheWindowAtTheEndWithFullNames()
+        {
+            var table = new Program.TargetTable();
+            PingTargetSnapshot[] targets = { CreateTarget("sql-cluster-node02.department.company.local", "192.168.1.1").GetSnapshot() };
+
+            table.GetScreenLines(targets, Array.Empty<StatusChange>(), s_startTime, s_now, Width, Height);
+
+            List<ConsoleLine> lines = table.GetTableLines(targets, s_now);
+            Assert.StartsWith("sql-cluster-node02.department.company.local  ", lines[2].Text);
+            Assert.All(lines, line => Assert.True(line.Text.Length <= Width));
         }
 
         [Fact]
@@ -58,9 +126,9 @@ namespace Pingt.Tests
         }
 
         [Theory]
-        [InlineData(100, "    Ziel      Status                 Zeit  Min.  Max.  Mittel  Gesendet     Verloren  Ausfälle")]
-        [InlineData(80, "    Ziel      Status                 Zeit  Gesendet     Verloren  Ausfälle")]
-        [InlineData(60, "    Ziel      Status                 Zeit     Verloren")]
+        [InlineData(111, "Ziel      Status                  Zeit   Min.   Max.    Mittel  Gesendet       Verloren  Ausfälle")]
+        [InlineData(80, "Ziel      Status                  Zeit  Gesendet       Verloren  Ausfälle")]
+        [InlineData(60, "Ziel      Status                  Zeit       Verloren")]
         public void HidesColumnsInANarrowWindow(int width, string expectedHeader)
         {
             List<string> texts = GetTexts(GetTargets(), width, Height);
@@ -77,7 +145,7 @@ namespace Pingt.Tests
             Assert.Equal(9, texts.Count);
             Assert.Contains("server02", texts[5]);
             Assert.Contains("drucker", texts[6]);
-            Assert.Equal("    + 2 weitere", texts[7]);
+            Assert.Equal("+ 2 weitere", texts[7]);
         }
 
         [Theory]
@@ -115,11 +183,11 @@ namespace Pingt.Tests
             };
 
             List<string> texts = GetTexts(targets, 200, Height);
-            Assert.StartsWith("    sql-cluster-node02  ", texts[5]);
-            Assert.StartsWith("    a-very-long-host-name-wi  ", texts[6]);
-            Assert.StartsWith("    2001:db8:1234:5678:9abc:def0:1234:5678  ", texts[7]);
+            Assert.StartsWith("sql-cluster-node02  ", texts[5]);
+            Assert.StartsWith("a-very-long-host-name-wi  ", texts[6]);
+            Assert.StartsWith("2001:db8:1234:5678:9abc:def0:1234:5678  ", texts[7]);
 
-            Assert.StartsWith("    sql-cluster-node02.company.local  ", Program.TargetTable.GetTableLines(targets.Select(target => target.GetSnapshot()).ToList(), s_now)[2].Text);
+            Assert.StartsWith("sql-cluster-node02.company.local  ", new Program.TargetTable().GetTableLines(targets.Select(target => target.GetSnapshot()).ToList(), s_now)[2].Text);
         }
 
         [Fact]
@@ -146,10 +214,15 @@ namespace Pingt.Tests
             List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(outages, s_startTime, s_now);
 
             Assert.Equal(6, lines.Count);
-            Assert.Matches(@"^    drucker   \S+  -             00:12:41\.000       700$", lines[2].Text);
-            Assert.Matches(@"^    server01  \S+  \S+  00:00:02\.000         2$", lines[3].Text);
-            Assert.Matches(@"^    server02  \S+  \S+  00:00:22\.030        22$", lines[4].Text);
+            Assert.Matches(@"^drucker   \S+  -             00:12:41\.000       700$", lines[2].Text);
+            Assert.Matches(@"^server01  \S+  \S+  00:00:02\.000         2$", lines[3].Text);
+            Assert.Matches(@"^server02  \S+  \S+  00:00:22\.030        22$", lines[4].Text);
             Assert.Equal(new ConsoleColor?[] { ConsoleColor.Red, ConsoleColor.Yellow, ConsoleColor.Yellow }, lines.Skip(2).Take(3).Select(line => line.Color));
+        }
+
+        private static string GetHeader(Program.TargetTable table, PingTarget target, DateTime now)
+        {
+            return table.GetScreenLines(new[] { target.GetSnapshot() }, Array.Empty<StatusChange>(), s_startTime, now, Width, Height)[3].Text;
         }
 
         private static string GetText(StatusChange statusChange)
@@ -164,7 +237,7 @@ namespace Pingt.Tests
 
         private static List<ConsoleLine> GetLines(IEnumerable<PingTarget> targets, int width, int height, params StatusChange[] statusChanges)
         {
-            return Program.TargetTable.GetScreenLines(targets.Select(target => target.GetSnapshot()).ToList(), statusChanges, s_startTime, s_now, width, height);
+            return new Program.TargetTable().GetScreenLines(targets.Select(target => target.GetSnapshot()).ToList(), statusChanges, s_startTime, s_now, width, height);
         }
 
         private static PingTarget[] GetTargets()

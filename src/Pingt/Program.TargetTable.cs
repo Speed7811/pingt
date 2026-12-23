@@ -7,13 +7,20 @@ namespace Pingt
 {
     internal static partial class Program
     {
-        internal static class TargetTable
+        internal sealed class TargetTable
         {
             private const int MaxNameLength = 24;
             public const int MaxStatusChanges = 10;
             private const int FixedLineCount = 6;
             private const int StatusChangesHeaderLineCount = 2;
             private const int KeyHintDistance = 4;
+
+            private const int AddressWidth = 15;
+            private const int RoundTripTimeWidth = 5;
+            private const int AverageWidth = 8;
+            private const int CountWidth = 5;
+            private const int LostWidth = 13;
+            private const int SlowWidth = 11;
 
             private static readonly Func<string>[] s_columnsToHide =
             {
@@ -26,7 +33,11 @@ namespace Pingt
                 () => Strings.ColumnSlow
             };
 
-            public static List<ConsoleLine> GetScreenLines(IReadOnlyList<PingTargetSnapshot> targets, IReadOnlyList<StatusChange> statusChanges, DateTime startTime, DateTime now, int width, int height)
+            private readonly Dictionary<string, int> _columnWidths = new Dictionary<string, int>();
+            private readonly HashSet<string> _hiddenColumns = new HashSet<string>();
+            private int _width = int.MaxValue;
+
+            public List<ConsoleLine> GetScreenLines(IReadOnlyList<PingTargetSnapshot> targets, IReadOnlyList<StatusChange> statusChanges, DateTime startTime, DateTime now, int width, int height)
             {
                 int visibleCount = targets.Count;
                 int maxRowCount = Math.Max(height - FixedLineCount, 1);
@@ -38,7 +49,17 @@ namespace Pingt
                     visibleTargets = targets.OrderBy(GetSeverity).Take(visibleCount).ToList();
                 }
 
-                List<ConsoleLine> tableLines = GetTableLines(visibleTargets, now, width, true);
+                if (width != _width)
+                {
+                    _columnWidths.Clear();
+                    _hiddenColumns.Clear();
+                    _width = width;
+                }
+
+                ExtendColumnWidths(targets, now);
+                HideColumns(GetColumnNames(targets).ToList(), _columnWidths, _hiddenColumns);
+
+                List<ConsoleLine> tableLines = GetTableLines(GetColumnNames(targets).Where(name => !_hiddenColumns.Contains(name)), visibleTargets, now, true);
 
                 var lines = new List<ConsoleLine>();
                 lines.Add(new ConsoleLine(string.Empty, null));
@@ -48,7 +69,7 @@ namespace Pingt
 
                 if (visibleCount < targets.Count)
                 {
-                    lines.Insert(lines.Count - 1, new ConsoleLine($"    {string.Format(Strings.MoreTargets, targets.Count - visibleCount)}", null));
+                    lines.Insert(lines.Count - 1, new ConsoleLine(string.Format(Strings.MoreTargets, targets.Count - visibleCount), null));
                 }
 
                 int statusChangeCount = Math.Min(Math.Min(statusChanges.Count, MaxStatusChanges), height - lines.Count - StatusChangesHeaderLineCount);
@@ -63,9 +84,17 @@ namespace Pingt
                 return lines.Take(height).Select(line => line with { Text = line.Text.Substring(0, Math.Min(line.Text.Length, width)) }).ToList();
             }
 
-            public static List<ConsoleLine> GetTableLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime now)
+            public List<ConsoleLine> GetTableLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime now)
             {
-                return GetTableLines(targets, now, int.MaxValue, false);
+                ExtendColumnWidths(targets, now);
+
+                var columnWidths = new Dictionary<string, int>(_columnWidths);
+                columnWidths[Strings.ColumnTarget] = Math.Max(columnWidths[Strings.ColumnTarget], targets.Max(target => target.Name.Length));
+
+                var hiddenColumns = new HashSet<string>(_hiddenColumns);
+                HideColumns(GetColumnNames(targets).ToList(), columnWidths, hiddenColumns);
+
+                return GetTableLines(GetColumnNames(targets).Where(name => !hiddenColumns.Contains(name)), targets, now, false);
             }
 
             public static List<ConsoleLine> GetOutageLines(IEnumerable<Outage> outages, DateTime startTime, DateTime now)
@@ -79,7 +108,7 @@ namespace Pingt
                     new ConsoleGrid.Column(Strings.ColumnFinish, ConsoleGrid.TextAlignment.Left),
                     new ConsoleGrid.Column(Strings.ColumnDuration, ConsoleGrid.TextAlignment.Left),
                     new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right)
-                });
+                }, 0);
 
                 grid.AddColumnHeader();
                 grid.AddRowLine();
@@ -156,83 +185,134 @@ namespace Pingt
                 return textWithKeyHint.Length <= width ? textWithKeyHint : text;
             }
 
-            private static List<ConsoleLine> GetTableLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime now, int width, bool shortenNames)
+            private static IEnumerable<string> GetColumnNames(IReadOnlyList<PingTargetSnapshot> targets)
             {
-                var hiddenColumns = new HashSet<string>();
+                yield return Strings.ColumnTarget;
 
-                if (targets.All(target => target.Address == null || string.Equals(target.Name, target.Address, StringComparison.OrdinalIgnoreCase)))
+                if (targets.Any(target => !System.Net.IPAddress.TryParse(target.Name, out _)))
                 {
-                    hiddenColumns.Add(Strings.ColumnAddress);
+                    yield return Strings.ColumnAddress;
                 }
 
-                if (targets.All(target => !target.SlowCount.HasValue))
+                yield return Strings.ColumnStatus;
+                yield return Strings.ColumnTime;
+                yield return Strings.ColumnRttMin;
+                yield return Strings.ColumnRttMax;
+                yield return Strings.ColumnRttAverage;
+                yield return Strings.ColumnSent;
+                yield return Strings.ColumnLost;
+
+                if (targets.Any(target => target.SlowCount.HasValue))
                 {
-                    hiddenColumns.Add(Strings.ColumnSlow);
+                    yield return Strings.ColumnSlow;
                 }
 
-                List<ConsoleLine> lines = GetTableLines(targets, now, shortenNames, hiddenColumns);
+                yield return Strings.ColumnOutages;
+            }
 
+            private static Dictionary<string, int> GetReservedColumnWidths()
+            {
+                string[] stateTexts =
+                {
+                    Strings.TargetReachable,
+                    Strings.TargetSlow,
+                    string.Format(Strings.TargetOutage, GetDurationText(TimeSpan.Zero, false)),
+                    Strings.TargetUnreachable,
+                    Strings.TargetHostNotFound
+                };
+
+                return new Dictionary<string, int>
+                {
+                    { Strings.ColumnAddress, AddressWidth },
+                    { Strings.ColumnStatus, stateTexts.Max(text => text.Length) },
+                    { Strings.ColumnTime, RoundTripTimeWidth },
+                    { Strings.ColumnRttMin, RoundTripTimeWidth },
+                    { Strings.ColumnRttMax, RoundTripTimeWidth },
+                    { Strings.ColumnRttAverage, AverageWidth },
+                    { Strings.ColumnSent, CountWidth },
+                    { Strings.ColumnLost, LostWidth },
+                    { Strings.ColumnSlow, SlowWidth }
+                };
+            }
+
+            private void ExtendColumnWidths(IReadOnlyList<PingTargetSnapshot> targets, DateTime now)
+            {
+                if (_columnWidths.Count == 0)
+                {
+                    foreach (KeyValuePair<string, int> reservedWidth in GetReservedColumnWidths())
+                    {
+                        ExtendColumnWidth(reservedWidth.Key, reservedWidth.Value);
+                    }
+                }
+
+                foreach (ConsoleGrid.RowColumnValue value in targets.SelectMany(target => GetRowValues(target, now, true)))
+                {
+                    ExtendColumnWidth(value.ColumnName, Math.Max(value.ColumnName.Length, value.Value.Length));
+                }
+            }
+
+            private void ExtendColumnWidth(string columnName, int width)
+            {
+                _columnWidths[columnName] = Math.Max(_columnWidths.GetValueOrDefault(columnName), width);
+            }
+
+            private void HideColumns(IReadOnlyList<string> columnNames, IReadOnlyDictionary<string, int> columnWidths, HashSet<string> hiddenColumns)
+            {
                 foreach (Func<string> getColumnName in s_columnsToHide)
                 {
-                    if (lines.Max(line => line.Text.Length) <= width)
+                    List<string> visibleColumnNames = columnNames.Where(name => !hiddenColumns.Contains(name)).ToList();
+
+                    if (visibleColumnNames.Sum(name => columnWidths[name]) + ConsoleGrid.ColumnWidthDelimiter * (visibleColumnNames.Count - 1) <= _width)
                     {
                         break;
                     }
 
-                    if (hiddenColumns.Add(getColumnName()))
-                    {
-                        lines = GetTableLines(targets, now, shortenNames, hiddenColumns);
-                    }
+                    hiddenColumns.Add(getColumnName());
                 }
-
-                return lines;
             }
 
-            private static List<ConsoleLine> GetTableLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime now, bool shortenNames, IReadOnlySet<string> hiddenColumns)
+            private List<ConsoleLine> GetTableLines(IEnumerable<string> columnNames, IReadOnlyList<PingTargetSnapshot> targets, DateTime now, bool shortenNames)
             {
-                ConsoleGrid.Column[] columns =
-                {
-                    new ConsoleGrid.Column(Strings.ColumnTarget, ConsoleGrid.TextAlignment.Left),
-                    new ConsoleGrid.Column(Strings.ColumnAddress, ConsoleGrid.TextAlignment.Left),
-                    new ConsoleGrid.Column(Strings.ColumnStatus, ConsoleGrid.TextAlignment.Left),
-                    new ConsoleGrid.Column(Strings.ColumnTime, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnRttMin, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnRttMax, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnRttAverage, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnSent, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnSlow, ConsoleGrid.TextAlignment.Right),
-                    new ConsoleGrid.Column(Strings.ColumnOutages, ConsoleGrid.TextAlignment.Right)
-                };
-
-                var grid = new ConsoleGrid(columns.Where(column => !hiddenColumns.Contains(column.Name)));
+                List<ConsoleGrid.Column> columns = columnNames.Select(name => new ConsoleGrid.Column(name, GetTextAlignment(name), _columnWidths[name])).ToList();
+                HashSet<string> visibleColumnNames = columns.Select(column => column.Name).ToHashSet();
+                var grid = new ConsoleGrid(columns, 0);
 
                 grid.AddColumnHeader();
                 grid.AddRowLine();
 
                 foreach (PingTargetSnapshot target in targets)
                 {
-                    ConsoleGrid.RowColumnValue[] values =
-                    {
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnTarget, shortenNames ? GetShortName(target.Name) : target.Name),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnAddress, target.Address ?? EmptyValue),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnStatus, GetStateText(target, now)),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnTime, target.LastRoundTripTime.HasValue ? GetRoundTripTimeText(target.LastRoundTripTime) : EmptyValue),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(target.Minimum)),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(target.Maximum)),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(target.Average)),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnSent, target.SentCount.ToString()),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{target.LostCount} ({GetPercentageText(target.SentCount, target.LostCount)})"),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnSlow, $"{target.SlowCount} ({GetPercentageText(target.ReceivedCount, target.SlowCount.GetValueOrDefault())})"),
-                        new ConsoleGrid.RowColumnValue(Strings.ColumnOutages, target.OutageCount.ToString())
-                    };
-
-                    grid.AddRowValues(values.Where(value => !hiddenColumns.Contains(value.ColumnName)), GetStateColor(target.State, target.IsSlow));
+                    grid.AddRowValues(GetRowValues(target, now, shortenNames).Where(value => visibleColumnNames.Contains(value.ColumnName)), GetStateColor(target.State, target.IsSlow));
                 }
 
                 grid.AddRowLine();
 
                 return grid.GetLines();
+            }
+
+            private static ConsoleGrid.TextAlignment GetTextAlignment(string columnName)
+            {
+                return columnName == Strings.ColumnTarget || columnName == Strings.ColumnAddress || columnName == Strings.ColumnStatus
+                    ? ConsoleGrid.TextAlignment.Left
+                    : ConsoleGrid.TextAlignment.Right;
+            }
+
+            private static ConsoleGrid.RowColumnValue[] GetRowValues(PingTargetSnapshot target, DateTime now, bool shortenName)
+            {
+                return new[]
+                {
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnTarget, shortenName ? GetShortName(target.Name) : target.Name),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnAddress, target.Address ?? EmptyValue),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnStatus, GetStateText(target, now)),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnTime, target.LastRoundTripTime.HasValue ? GetRoundTripTimeText(target.LastRoundTripTime) : EmptyValue),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(target.Minimum)),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(target.Maximum)),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(target.Average)),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnSent, target.SentCount.ToString()),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{target.LostCount} ({GetPercentageText(target.SentCount, target.LostCount)})"),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnSlow, $"{target.SlowCount} ({GetPercentageText(target.ReceivedCount, target.SlowCount.GetValueOrDefault())})"),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnOutages, target.OutageCount.ToString())
+                };
             }
 
             private static string GetStateText(PingTargetSnapshot target, DateTime now)
@@ -242,7 +322,7 @@ namespace Pingt
                     case TargetState.Waiting:
                         return EmptyValue;
                     case TargetState.Reachable:
-                        return target.IsSlow ? $"{Strings.TargetReachable} {Strings.ReplySlow}" : Strings.TargetReachable;
+                        return target.IsSlow ? Strings.TargetSlow : Strings.TargetReachable;
                     case TargetState.Outage:
                         return string.Format(Strings.TargetOutage, GetDurationText(now.Subtract(target.OutageStartTime.Value), false));
                     case TargetState.Unreachable:
