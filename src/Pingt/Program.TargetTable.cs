@@ -13,6 +13,8 @@ namespace Pingt
             private const int FixedLineCount = 6;
             private const int KeyHintDistance = 4;
 
+            private const string TargetWithAddress = "TargetWithAddress";
+
             private const int AddressWidth = 15;
             private const int RoundTripTimeWidth = 5;
             private const int AverageWidth = 8;
@@ -21,7 +23,7 @@ namespace Pingt
 
             private static readonly Func<string>[] s_columnsToHide =
             {
-                () => Strings.ColumnAddress,
+                () => TargetWithAddress,
                 () => Strings.ColumnRttMin,
                 () => Strings.ColumnRttMax,
                 () => Strings.ColumnRttAverage,
@@ -55,7 +57,7 @@ namespace Pingt
                 ExtendColumnWidths(targets, now);
                 HideColumns(GetColumnNames(targets).ToList(), _columnWidths, _hiddenColumns);
 
-                List<ConsoleLine> tableLines = GetTableLines(GetColumnNames(targets).Where(name => !_hiddenColumns.Contains(name)), visibleTargets, now, true);
+                List<ConsoleLine> tableLines = GetTableLines(GetColumnNames(targets), visibleTargets, now, true, _columnWidths, _hiddenColumns);
 
                 var lines = new List<ConsoleLine>();
                 lines.Add(new ConsoleLine(string.Empty, null));
@@ -76,12 +78,13 @@ namespace Pingt
                 ExtendColumnWidths(targets, now);
 
                 var columnWidths = new Dictionary<string, int>(_columnWidths);
-                columnWidths[Strings.ColumnTarget] = Math.Max(columnWidths[Strings.ColumnTarget], targets.Max(target => target.Name.Length));
+                columnWidths[Strings.ColumnTarget] = Math.Max(columnWidths[Strings.ColumnTarget], targets.Max(target => GetTargetText(target, false, false).Length));
+                columnWidths[TargetWithAddress] = Math.Max(columnWidths[TargetWithAddress], targets.Max(target => GetTargetText(target, false, true).Length));
 
                 var hiddenColumns = new HashSet<string>(_hiddenColumns);
                 HideColumns(GetColumnNames(targets).ToList(), columnWidths, hiddenColumns);
 
-                return GetTableLines(GetColumnNames(targets).Where(name => !hiddenColumns.Contains(name)), targets, now, false);
+                return GetTableLines(GetColumnNames(targets), targets, now, false, columnWidths, hiddenColumns);
             }
 
             public static List<ConsoleLine> GetOutageLines(IEnumerable<Outage> outages, DateTime startTime, DateTime now)
@@ -187,12 +190,6 @@ namespace Pingt
             private static IEnumerable<string> GetColumnNames(IReadOnlyList<PingTargetSnapshot> targets)
             {
                 yield return Strings.ColumnTarget;
-
-                if (targets.Any(target => !System.Net.IPAddress.TryParse(target.Name, out _)))
-                {
-                    yield return Strings.ColumnAddress;
-                }
-
                 yield return Strings.ColumnStatus;
                 yield return Strings.ColumnTime;
                 yield return Strings.ColumnRttMin;
@@ -221,7 +218,6 @@ namespace Pingt
 
                 return new Dictionary<string, int>
                 {
-                    { Strings.ColumnAddress, AddressWidth },
                     { Strings.ColumnStatus, stateTexts.Max(text => text.Length) },
                     { Strings.ColumnTime, RoundTripTimeWidth },
                     { Strings.ColumnRttMin, RoundTripTimeWidth },
@@ -242,10 +238,22 @@ namespace Pingt
                     }
                 }
 
-                foreach (ConsoleGrid.RowColumnValue value in targets.SelectMany(target => GetRowValues(target, now, true)))
+                foreach (ConsoleGrid.RowColumnValue value in targets.SelectMany(target => GetRowValues(target, now, true, false)))
                 {
                     ExtendColumnWidth(value.ColumnName, Math.Max(value.ColumnName.Length, value.Value.Length));
                 }
+
+                ExtendColumnWidth(TargetWithAddress, _columnWidths[Strings.ColumnTarget]);
+                ExtendColumnWidth(TargetWithAddress, targets.Max(GetReservedTargetWidth));
+            }
+
+            private static int GetReservedTargetWidth(PingTargetSnapshot target)
+            {
+                bool isAddressPending = target.State == TargetState.Waiting && target.Address == null && !System.Net.IPAddress.TryParse(target.Name, out _);
+
+                return isAddressPending
+                    ? GetTargetText(target with { Address = new string(' ', AddressWidth) }, true, true).Length
+                    : GetTargetText(target, true, true).Length;
             }
 
             private void ExtendColumnWidth(string columnName, int width)
@@ -259,7 +267,7 @@ namespace Pingt
                 {
                     List<string> visibleColumnNames = columnNames.Where(name => !hiddenColumns.Contains(name)).ToList();
 
-                    if (visibleColumnNames.Sum(name => columnWidths[name]) + ConsoleGrid.ColumnWidthDelimiter * (visibleColumnNames.Count - 1) <= _width)
+                    if (visibleColumnNames.Sum(name => GetColumnWidth(name, columnWidths, hiddenColumns)) + ConsoleGrid.ColumnWidthDelimiter * (visibleColumnNames.Count - 1) <= _width)
                     {
                         break;
                     }
@@ -268,18 +276,23 @@ namespace Pingt
                 }
             }
 
-            private List<ConsoleLine> GetTableLines(IEnumerable<string> columnNames, IReadOnlyList<PingTargetSnapshot> targets, DateTime now, bool shortenNames)
+            private static int GetColumnWidth(string columnName, IReadOnlyDictionary<string, int> columnWidths, IReadOnlySet<string> hiddenColumns)
             {
-                List<ConsoleGrid.Column> columns = columnNames.Select(name => new ConsoleGrid.Column(name, GetTextAlignment(name), _columnWidths[name])).ToList();
-                HashSet<string> visibleColumnNames = columns.Select(column => column.Name).ToHashSet();
-                var grid = new ConsoleGrid(columns, 0);
+                return columnWidths[columnName == Strings.ColumnTarget && !hiddenColumns.Contains(TargetWithAddress) ? TargetWithAddress : columnName];
+            }
+
+            private static List<ConsoleLine> GetTableLines(IEnumerable<string> columnNames, IReadOnlyList<PingTargetSnapshot> targets, DateTime now, bool shortenNames,
+                                                           IReadOnlyDictionary<string, int> columnWidths, IReadOnlySet<string> hiddenColumns)
+            {
+                HashSet<string> visibleColumnNames = columnNames.Where(name => !hiddenColumns.Contains(name)).ToHashSet();
+                var grid = new ConsoleGrid(visibleColumnNames.Select(name => new ConsoleGrid.Column(name, GetTextAlignment(name), GetColumnWidth(name, columnWidths, hiddenColumns))), 0);
 
                 grid.AddColumnHeader();
                 grid.AddRowLine();
 
                 foreach (PingTargetSnapshot target in targets)
                 {
-                    grid.AddRowValues(GetRowValues(target, now, shortenNames).Where(value => visibleColumnNames.Contains(value.ColumnName)), GetStateColor(target.State, target.IsSlow));
+                    grid.AddRowValues(GetRowValues(target, now, shortenNames, !hiddenColumns.Contains(TargetWithAddress)).Where(value => visibleColumnNames.Contains(value.ColumnName)), GetStateColor(target.State, target.IsSlow));
                 }
 
                 grid.AddRowLine();
@@ -289,17 +302,16 @@ namespace Pingt
 
             private static ConsoleGrid.TextAlignment GetTextAlignment(string columnName)
             {
-                return columnName == Strings.ColumnTarget || columnName == Strings.ColumnAddress || columnName == Strings.ColumnStatus
+                return columnName == Strings.ColumnTarget || columnName == Strings.ColumnStatus
                     ? ConsoleGrid.TextAlignment.Left
                     : ConsoleGrid.TextAlignment.Right;
             }
 
-            private static ConsoleGrid.RowColumnValue[] GetRowValues(PingTargetSnapshot target, DateTime now, bool shortenName)
+            private static ConsoleGrid.RowColumnValue[] GetRowValues(PingTargetSnapshot target, DateTime now, bool shortenName, bool withAddress)
             {
                 return new[]
                 {
-                    new ConsoleGrid.RowColumnValue(Strings.ColumnTarget, shortenName ? GetShortName(target.Name) : target.Name),
-                    new ConsoleGrid.RowColumnValue(Strings.ColumnAddress, target.Address ?? EmptyValue),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnTarget, GetTargetText(target, shortenName, withAddress)),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnStatus, GetStateText(target, now)),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnTime, target.LastRoundTripTime.HasValue ? GetRoundTripTimeText(target.LastRoundTripTime) : EmptyValue),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(target.Minimum)),
@@ -309,6 +321,14 @@ namespace Pingt
                     new ConsoleGrid.RowColumnValue(Strings.ColumnSlow, $"{target.SlowCount} ({GetPercentageText(target.ReceivedCount, target.SlowCount.GetValueOrDefault())})"),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnOutages, target.OutageCount.ToString())
                 };
+            }
+
+            private static string GetTargetText(PingTargetSnapshot target, bool shortenName, bool withAddress)
+            {
+                string name = shortenName ? GetShortName(target.Name) : target.Name;
+                bool isAddressKnown = target.Address != null && !string.Equals(target.Name, target.Address, StringComparison.OrdinalIgnoreCase);
+
+                return withAddress && isAddressKnown ? $"{name} [{target.Address}]" : name;
             }
 
             private static string GetStateText(PingTargetSnapshot target, DateTime now)

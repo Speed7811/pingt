@@ -112,15 +112,15 @@ given twice is pinged once.
 With more than one target, Pingt shows a table that is updated continuously:
 
 ```
-Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                  Ctrl+Break: Outages, Ctrl+C: Stop
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                Ctrl+Break: Outages, Ctrl+C: Stop
 
-Target    Address          Status          Time   Min.   Max.      Avg.                 Lost  Outages
------------------------------------------------------------------------------------------------------
-router    192.168.1.1      OK               1ms    1ms    4ms    1.02ms           0/761 (0%)        0
-server01  192.168.1.21     OK               2ms    1ms    9ms    2.11ms        3/761 (0.39%)        2
-server02  192.168.1.22     Down 00:00:14      -    2ms   11ms    2.38ms       14/761 (1.84%)        1
-printer   192.168.1.50     Unreachable        -    n/a    n/a       n/a    761/761 (100.00%)        1
------------------------------------------------------------------------------------------------------
+Target                   Status          Time   Min.   Max.      Avg.                 Lost  Outages
+---------------------------------------------------------------------------------------------------
+router [192.168.1.1]     OK               1ms    1ms    4ms    1.02ms           0/761 (0%)        0
+server01 [192.168.1.21]  OK               2ms    1ms    9ms    2.11ms        3/761 (0.39%)        2
+server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms       14/761 (1.84%)        1
+192.168.1.50             Unreachable        -    n/a    n/a       n/a    761/761 (100.00%)        1
+---------------------------------------------------------------------------------------------------
 ```
 
 - The title bar shows how many targets are OK, down and unreachable, here `2/1/1`.
@@ -129,7 +129,7 @@ printer   192.168.1.50     Unreachable        -    n/a    n/a       n/a    761/7
   with all targets and the list of outages.
 - `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
 - If the window is too small, targets with problems come first and the rest is only counted. In a narrow window,
-  less important columns are hidden.
+  the addresses and less important columns are hidden.
 - `-m` adds the Slow column and shows slow targets with the status Slow in cyan. `-q` has no effect.
 - If the output is redirected to a file, Pingt writes the status changes line by line instead of the table.
 

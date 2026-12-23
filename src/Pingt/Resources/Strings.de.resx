@@ -279,9 +279,6 @@
   <data name="ColumnTarget" xml:space="preserve">
     <value>Ziel</value>
   </data>
-  <data name="ColumnAddress" xml:space="preserve">
-    <value>Adresse</value>
-  </data>
   <data name="ColumnTime" xml:space="preserve">
     <value>Zeit</value>
   </data>

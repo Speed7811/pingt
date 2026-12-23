@@ -17,15 +17,15 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar       Strg+Untbr: Ausfälle, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar     Strg+Untbr: Ausfälle, Strg+C: Beenden",
                 "",
-                "Ziel      Adresse          Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle",
-                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
-                "router    192.168.1.1      OK                  2ms    2ms    2ms       2ms             0/1 (0%)         0",
-                "server01  192.168.1.21     OK                  4ms    2ms    4ms       3ms         1/3 (33,33%)         1",
-                "server02  192.168.1.22     Ausfall 00:00:14      -    2ms    2ms       2ms         1/2 (50,00%)         1",
-                "drucker   192.168.1.50     Nicht erreichbar      -    n/a    n/a       n/a        1/1 (100,00%)         1",
-                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
+                "Ziel                     Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle",
+                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
+                "router [192.168.1.1]     OK                  2ms    2ms    2ms       2ms             0/1 (0%)         0",
+                "server01 [192.168.1.21]  OK                  4ms    2ms    4ms       3ms         1/3 (33,33%)         1",
+                "server02 [192.168.1.22]  Ausfall 00:00:14      -    2ms    2ms       2ms         1/2 (50,00%)         1",
+                "drucker [192.168.1.50]   Nicht erreichbar      -    n/a    n/a       n/a        1/1 (100,00%)         1",
+                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
             }, GetTexts(GetTargets(), Width, Height));
         }
 
@@ -54,7 +54,7 @@ namespace Pingt.Tests
 
             ConsoleLine line = GetLines(new[] { target }, Width, Height)[5];
 
-            Assert.Matches("^router  192\\.168\\.1\\.1      Langsam           148ms  148ms  148ms     148ms             0/1 \\(0%\\)  1 \\(100,00%\\)         0$", line.Text);
+            Assert.Matches("^router \\[192\\.168\\.1\\.1\\]  Langsam           148ms  148ms  148ms     148ms             0/1 \\(0%\\)  1 \\(100,00%\\)         0$", line.Text);
             Assert.Equal(ConsoleColor.Cyan, line.Color);
         }
 
@@ -140,11 +140,27 @@ namespace Pingt.Tests
         }
 
         [Fact]
-        public void HidesTheAddressWhenItEqualsTheName()
+        public void ShowsTheAddressOnlyWhenItDiffersFromTheName()
         {
-            PingTarget[] targets = { CreateTarget("192.168.1.1", "192.168.1.1"), CreateTarget("192.168.1.2", "192.168.1.2") };
+            PingTarget[] targets = { CreateTarget("www.google.de", "142.250.185.99"), CreateTarget("8.8.8.8", "8.8.8.8"), new PingTarget("server99", s_startTime) };
 
-            Assert.DoesNotContain("Adresse", GetTexts(targets, Width, Height)[3]);
+            List<string> texts = GetTexts(targets, Width, Height);
+
+            Assert.StartsWith("www.google.de [142.250.185.99]  ", texts[5]);
+            Assert.StartsWith("8.8.8.8   ", texts[6]);
+            Assert.StartsWith("server99   ", texts[7]);
+        }
+
+        [Fact]
+        public void HidesTheAddressFirstInANarrowWindow()
+        {
+            PingTarget[] targets = { CreateTarget("www.google.de", "142.250.185.99"), CreateTarget("8.8.8.8", "8.8.8.8") };
+
+            List<string> texts = GetTexts(targets, 95, Height);
+
+            Assert.StartsWith("www.google.de  ", texts[5]);
+            Assert.StartsWith("8.8.8.8        ", texts[6]);
+            Assert.Contains("Min.", texts[3]);
         }
 
         [Theory]
@@ -191,11 +207,11 @@ namespace Pingt.Tests
             };
 
             List<string> texts = GetTexts(targets, 200, Height);
-            Assert.StartsWith("sql-cluster-node02  ", texts[5]);
-            Assert.StartsWith("a-very-long-host-name-wi  ", texts[6]);
+            Assert.StartsWith("sql-cluster-node02 [192.168.1.1]  ", texts[5]);
+            Assert.StartsWith("a-very-long-host-name-wi [192.168.1.2]  ", texts[6]);
             Assert.StartsWith("2001:db8:1234:5678:9abc:def0:1234:5678  ", texts[7]);
 
-            Assert.StartsWith("sql-cluster-node02.company.local  ", new Program.TargetTable().GetTableLines(targets.Select(target => target.GetSnapshot()).ToList(), s_now)[2].Text);
+            Assert.StartsWith("sql-cluster-node02.company.local [192.168.1.1]  ", new Program.TargetTable().GetTableLines(targets.Select(target => target.GetSnapshot()).ToList(), s_now)[2].Text);
         }
 
         [Fact]
