@@ -20,7 +20,7 @@ once – right in the familiar Windows console.
 - **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
   pinging several.
 - **Compact output:** `-q` shows only the start and end of each outage, for runs over days.
-- **Slow replies:** `-m 100` shows every reply above 100 ms in cyan and counts them in the statistics.
+- **Slow replies:** `-m 100` marks every reply above 100 ms with `(slow)` and in cyan, and counts them in the statistics.
 - **Colored output:** green, cyan for slow replies, yellow on losses, red on total failure.
 - **Familiar options:** `-a -f -i -l -n -w -4 -6` work as in the Windows `ping`.
 - **Single file:** a native executable, no .NET installation required.

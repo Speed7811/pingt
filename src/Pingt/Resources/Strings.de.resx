@@ -84,6 +84,9 @@
   <data name="ReplyTtl" xml:space="preserve">
     <value>TTL={0}</value>
   </data>
+  <data name="ReplySlow" xml:space="preserve">
+    <value>(langsam)</value>
+  </data>
   <data name="NoReplyFrom" xml:space="preserve">
     <value>Keine Antwort von {0}: seq={1} - {2}</value>
   </data>

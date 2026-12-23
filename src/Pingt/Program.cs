@@ -474,6 +474,11 @@ namespace Pingt
                                                     result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
                                                 }
 
+                                                if (isSlow)
+                                                {
+                                                    result.Append(" " + Strings.ReplySlow);
+                                                }
+
                                                 if (!statusChangesOnly || isStatusChange)
                                                 {
                                                     WriteLineWithColor(result.ToString(), isSlow ? ColorSlow : ColorOk);
