@@ -6,6 +6,7 @@ namespace Pingt.Tests
     public class TargetTableTests
     {
         private const int Width = 119;
+        private const int WideWidth = 130;
         private const int Height = 29;
 
         private static readonly DateTime s_startTime = new DateTime(2026, 12, 19, 13, 0, 0, DateTimeKind.Utc);
@@ -17,16 +18,16 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar     Strg+Untbr: Ausfälle, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar                                Strg+Untbr: Ausfälle, Strg+C: Beenden",
                 "",
-                "Ziel                     Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle",
-                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
-                "router [192.168.1.1]     OK                  2ms    2ms    2ms       2ms             0/1 (0%)         0",
-                "server01 [192.168.1.21]  OK                  4ms    2ms    4ms       3ms         1/3 (33,33%)         1",
-                "server02 [192.168.1.22]  Ausfall 00:00:14      -    2ms    2ms       2ms         1/2 (50,00%)         1",
-                "drucker [192.168.1.50]   Nicht erreichbar      -    n/a    n/a       n/a        1/1 (100,00%)         1",
-                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
-            }, GetTexts(GetTargets(), Width, Height));
+                "Ziel                     Status             Zeit   Min.   Max.    Mittel    Median    95%    Jitter             Verloren  Ausfälle",
+                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
+                "router [192.168.1.1]     OK                  2ms    2ms    2ms       2ms       2ms    2ms       n/a             0/1 (0%)         0",
+                "server01 [192.168.1.21]  OK                  4ms    2ms    4ms       3ms       3ms    4ms       2ms         1/3 (33,33%)         1",
+                "server02 [192.168.1.22]  Ausfall 00:00:14      -    2ms    2ms       2ms       2ms    2ms       n/a         1/2 (50,00%)         1",
+                "drucker [192.168.1.50]   Nicht erreichbar      -    n/a    n/a       n/a       n/a    n/a       n/a        1/1 (100,00%)         1",
+                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
+            }, GetTexts(GetTargets(), WideWidth, Height));
         }
 
         [Fact]
@@ -103,6 +104,7 @@ namespace Pingt.Tests
         [InlineData(60)]
         [InlineData(90)]
         [InlineData(119)]
+        [InlineData(160)]
         public void ShowsTheSameColumnsAtTheEnd(int width)
         {
             var table = new Program.TargetTable();
@@ -152,7 +154,7 @@ namespace Pingt.Tests
         }
 
         [Fact]
-        public void HidesTheAddressFirstInANarrowWindow()
+        public void HidesTheAddressBeforeTheMinimumInANarrowWindow()
         {
             PingTarget[] targets = { CreateTarget("www.google.de", "142.250.185.99"), CreateTarget("8.8.8.8", "8.8.8.8") };
 
@@ -164,6 +166,12 @@ namespace Pingt.Tests
         }
 
         [Theory]
+        [InlineData(120, "Ziel                     Status             Zeit   Min.   Max.    Mittel    95%    Jitter             Verloren  Ausfälle")]
+        [InlineData(129, "Ziel                     Status             Zeit   Min.   Max.    Mittel    95%    Jitter             Verloren  Ausfälle")]
+        [InlineData(110, "Ziel                     Status             Zeit   Min.   Max.    Mittel    95%             Verloren  Ausfälle")]
+        [InlineData(119, "Ziel                     Status             Zeit   Min.   Max.    Mittel    95%             Verloren  Ausfälle")]
+        [InlineData(103, "Ziel                     Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle")]
+        [InlineData(109, "Ziel                     Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle")]
         [InlineData(88, "Ziel      Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle")]
         [InlineData(74, "Ziel      Status             Zeit    Mittel             Verloren  Ausfälle")]
         [InlineData(54, "Ziel      Status             Zeit             Verloren")]

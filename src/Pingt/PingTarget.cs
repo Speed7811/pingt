@@ -7,7 +7,7 @@ namespace Pingt
     {
         private readonly object _lock = new object();
         private readonly DateTime _startTime;
-        private readonly RoundTripTimeSummary _roundTripTimes;
+        private readonly RoundTripTimeStatistics _roundTripTimes;
         private readonly List<Outage> _outages = new List<Outage>();
         private string _name;
         private string _address;
@@ -19,7 +19,7 @@ namespace Pingt
         {
             _name = name;
             _startTime = startTime;
-            _roundTripTimes = new RoundTripTimeSummary(slowThreshold);
+            _roundTripTimes = new RoundTripTimeStatistics(slowThreshold);
         }
 
         public void SetAddress(string name, string address)
@@ -99,6 +99,9 @@ namespace Pingt
                     Minimum = _roundTripTimes.Minimum,
                     Maximum = _roundTripTimes.Maximum,
                     Average = _roundTripTimes.Average,
+                    Median = _roundTripTimes.Median,
+                    Percentile95 = _roundTripTimes.Percentile95,
+                    Jitter = _roundTripTimes.Jitter,
                     SentCount = _roundTripTimes.Count + _lostCount,
                     ReceivedCount = _roundTripTimes.Count,
                     LostCount = _lostCount,

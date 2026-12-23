@@ -12,6 +12,9 @@ namespace Pingt
         public long? Minimum { get; init; }
         public long? Maximum { get; init; }
         public double? Average { get; init; }
+        public double? Median { get; init; }
+        public long? Percentile95 { get; init; }
+        public double? Jitter { get; init; }
         public long SentCount { get; init; }
         public long ReceivedCount { get; init; }
         public long LostCount { get; init; }
