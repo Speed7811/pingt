@@ -106,13 +106,14 @@ given twice is pinged once.
 |---|---|
 | Ctrl+Break | Show statistics and continue. With several targets, only the outages. |
 | Ctrl+C | Stop pinging. |
+| H | With several targets, hide or show the unreachable ones. |
 
 ### Several targets
 
 With more than one target, Pingt shows a table that is updated continuously:
 
 ```
-Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                                 Ctrl+Break: Outages, Ctrl+C: Stop
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                        H: Hide, Ctrl+Break: Outages, Ctrl+C: Stop
 
 Target                   Status          Time   Min.   Max.      Avg.    95%    Jitter                 Lost  Outages
 --------------------------------------------------------------------------------------------------------------------
@@ -127,6 +128,9 @@ server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms    4ms    
 - The Lost column shows lost and sent requests, for example 3 of 761.
 - Ctrl+Break lists all outages so far and continues, with the targets in the same order as in the table. The end of a
   run shows the table with all targets and the list of outages.
+- H hides all targets that never replied and counts them in one line, useful for ranges with unused addresses. They are
+  still pinged and appear with their first reply. A target that is down stays visible. The list of outages and the table
+  at the end leave out the hidden targets, too. Press H again to show them.
 - `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
 - Median, 95% and Jitter have the same meaning as in the [statistics](#statistics). They appear as soon as the window
   is wide enough, the median last.

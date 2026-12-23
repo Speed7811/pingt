@@ -254,7 +254,7 @@ namespace Pingt.Tests
             server01.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(5));
             server01.AddReply(1, s_startTime.AddSeconds(7));
 
-            List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(new[] { server02, printer, router, server01 }, s_startTime, s_now);
+            List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(new[] { server02, printer, router, server01 }, 0, s_startTime, s_now);
 
             Assert.Equal(7, lines.Count);
             Assert.Matches(@"^server02  \S+  \S+  00:00:22\.030         1$", lines[2].Text);
@@ -262,6 +262,91 @@ namespace Pingt.Tests
             Assert.Matches(@"^drucker   \S+  -             00:12:41\.000         1$", lines[4].Text);
             Assert.Matches(@"^server01  \S+  \S+  00:00:02\.000         1$", lines[5].Text);
             Assert.Equal(new ConsoleColor?[] { ConsoleColor.Yellow, ConsoleColor.Yellow, ConsoleColor.Red, ConsoleColor.Yellow }, lines.Skip(2).Take(4).Select(line => line.Color));
+        }
+
+        [Fact]
+        public void HidesUnreachableTargetsOnRequest()
+        {
+            var table = new Program.TargetTable { AcceptsKeys = true };
+            List<PingTargetSnapshot> targets = GetTargets().Append(CreateUnknownHost()).Select(target => target.GetSnapshot()).ToList();
+            List<string> GetScreenTexts(int height = Height) => table.GetScreenLines(targets, s_startTime, s_now, WideWidth, height).Select(line => line.Text).ToList();
+
+            List<string> texts = GetScreenTexts();
+            Assert.Equal(11, texts.Count);
+            Assert.EndsWith("  H: Ausblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", texts[1]);
+
+            table.ToggleUnreachableTargets();
+            List<string> remainingTexts = GetScreenTexts();
+            Assert.Equal(10, remainingTexts.Count);
+            Assert.Contains("2 OK, 1 ausgefallen, 2 nicht erreichbar", remainingTexts[1]);
+            Assert.EndsWith("  H: Einblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", remainingTexts[1]);
+            Assert.Equal(texts.Skip(3).Take(5), remainingTexts.Skip(3).Take(5));
+            Assert.Equal("+ 2 nicht erreichbar (ausgeblendet)", remainingTexts[8]);
+            Assert.Equal(remainingTexts.Skip(3), table.GetTableLines(targets, s_now).Select(line => line.Text));
+
+            List<string> lowWindowTexts = GetScreenTexts(9);
+            Assert.Equal(9, lowWindowTexts.Count);
+            Assert.Contains("server02", lowWindowTexts[5]);
+            Assert.Equal("+ 2 weitere", lowWindowTexts[6]);
+            Assert.Equal("+ 2 nicht erreichbar (ausgeblendet)", lowWindowTexts[7]);
+
+            table.ToggleUnreachableTargets();
+            Assert.Equal(texts, GetScreenTexts());
+        }
+
+        [Fact]
+        public void ShowsAHiddenTargetAfterItsFirstReply()
+        {
+            var table = new Program.TargetTable { AcceptsKeys = true };
+            PingTarget router = CreateTarget("router", "192.168.1.1");
+            PingTarget printer = CreateTarget("drucker", "192.168.1.50");
+            router.AddReply(1, s_startTime);
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4));
+            table.ToggleUnreachableTargets();
+
+            List<string> GetRows() => table.GetScreenLines(new[] { printer.GetSnapshot(), router.GetSnapshot() }, s_startTime, s_now, Width, Height).Skip(5).Select(line => line.Text.Split(' ')[0]).ToList();
+
+            Assert.Equal(new[] { "router", "+" }, GetRows().Take(2));
+
+            printer.AddReply(1, s_startTime.AddSeconds(10));
+            Assert.Equal(new[] { "drucker", "router" }, GetRows().Take(2));
+            Assert.Equal(3, GetRows().Count);
+
+            printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(20));
+            Assert.Equal(new[] { "drucker", "router" }, GetRows().Take(2));
+        }
+
+        [Fact]
+        public void OffersHidingOnlyWithUnreachableTargetsAndAKeyboard()
+        {
+            PingTargetSnapshot[] reachableTargets = GetTargets().Take(2).Select(target => target.GetSnapshot()).ToArray();
+            PingTargetSnapshot[] allTargets = GetTargets().Select(target => target.GetSnapshot()).ToArray();
+
+            string GetStatusLine(bool acceptsKeys, PingTargetSnapshot[] targets, int width = WideWidth) => new Program.TargetTable { AcceptsKeys = acceptsKeys }.GetScreenLines(targets, s_startTime, s_now, width, Height)[1].Text;
+
+            Assert.DoesNotContain("H: ", GetStatusLine(true, reachableTargets));
+            Assert.DoesNotContain("H: ", GetStatusLine(false, allTargets));
+            Assert.Contains("H: Ausblenden, Strg+Untbr: Ausfälle, Strg+C: Beenden", GetStatusLine(true, allTargets));
+            Assert.EndsWith("H: Ausblenden, Strg+Untbr: Ausfälle", GetStatusLine(true, allTargets, 105));
+            Assert.EndsWith("H: Ausblenden", GetStatusLine(true, allTargets, 90));
+            Assert.EndsWith("1 nicht erreichbar", GetStatusLine(true, allTargets, 70));
+        }
+
+        [Fact]
+        public void CountsHiddenTargetsInTheListOfOutages()
+        {
+            List<ConsoleLine> lines = Program.TargetTable.GetOutageLines(GetTargets().Take(3), 1, s_startTime, s_now);
+
+            Assert.Equal(6, lines.Count);
+            Assert.Equal("+ 1 nicht erreichbar (ausgeblendet)", lines[4].Text);
+        }
+
+        private static PingTarget CreateUnknownHost()
+        {
+            var target = new PingTarget("server99", s_startTime);
+            target.SetHostNotFound(s_startTime);
+
+            return target;
         }
 
         private static string GetHeader(Program.TargetTable table, PingTarget target, DateTime now)

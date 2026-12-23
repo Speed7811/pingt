@@ -37,17 +37,33 @@ namespace Pingt
             private readonly Dictionary<string, int> _columnWidths = new Dictionary<string, int>();
             private readonly HashSet<string> _hiddenColumns = new HashSet<string>();
             private int _width = int.MaxValue;
+            private bool _hidesUnreachableTargets;
+
+            public bool AcceptsKeys { get; init; }
+
+            public void ToggleUnreachableTargets()
+            {
+                _hidesUnreachableTargets = !_hidesUnreachableTargets;
+            }
+
+            public bool IsHidden(PingTargetSnapshot target)
+            {
+                return _hidesUnreachableTargets && IsUnreachable(target);
+            }
 
             public List<ConsoleLine> GetScreenLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime startTime, DateTime now, int width, int height)
             {
-                int visibleCount = targets.Count;
-                int maxRowCount = Math.Max(height - FixedLineCount, 1);
-                IReadOnlyList<PingTargetSnapshot> visibleTargets = targets;
+                List<PingTargetSnapshot> visibleTargets = targets.Where(target => !IsHidden(target)).ToList();
+                int hiddenCount = targets.Count - visibleTargets.Count;
+                int moreCount = 0;
+                int maxRowCount = Math.Max(height - FixedLineCount - (hiddenCount > 0 ? 1 : 0), 1);
 
-                if (targets.Count > maxRowCount)
+                if (visibleTargets.Count > maxRowCount)
                 {
-                    visibleCount = Math.Max(maxRowCount - 1, 1);
-                    visibleTargets = targets.OrderBy(GetSeverity).Take(visibleCount).ToList();
+                    int rowCount = Math.Max(maxRowCount - 1, 1);
+
+                    moreCount = visibleTargets.Count - rowCount;
+                    visibleTargets = visibleTargets.OrderBy(GetSeverity).Take(rowCount).ToList();
                 }
 
                 if (width != _width)
@@ -62,16 +78,18 @@ namespace Pingt
 
                 List<ConsoleLine> tableLines = GetTableLines(GetColumnNames(targets), visibleTargets, now, true, _columnWidths, _hiddenColumns);
 
+                if (moreCount > 0)
+                {
+                    tableLines.Insert(tableLines.Count - 1, new ConsoleLine(string.Format(Strings.MoreTargets, moreCount), null));
+                }
+
+                InsertHiddenTargetsLine(tableLines, hiddenCount);
+
                 var lines = new List<ConsoleLine>();
                 lines.Add(new ConsoleLine(string.Empty, null));
                 lines.Add(new ConsoleLine(GetHeaderText(targets, now.Subtract(startTime), tableLines[0].Text.Length, width), null));
                 lines.Add(new ConsoleLine(string.Empty, null));
                 lines.AddRange(tableLines);
-
-                if (visibleCount < targets.Count)
-                {
-                    lines.Insert(lines.Count - 1, new ConsoleLine(string.Format(Strings.MoreTargets, targets.Count - visibleCount), null));
-                }
 
                 return lines.Take(height).Select(line => line with { Text = line.Text.Substring(0, Math.Min(line.Text.Length, width)) }).ToList();
             }
@@ -87,10 +105,28 @@ namespace Pingt
                 var hiddenColumns = new HashSet<string>(_hiddenColumns);
                 HideColumns(GetColumnNames(targets).ToList(), columnWidths, hiddenColumns);
 
-                return GetTableLines(GetColumnNames(targets), targets, now, false, columnWidths, hiddenColumns);
+                List<PingTargetSnapshot> visibleTargets = targets.Where(target => !IsHidden(target)).ToList();
+                List<ConsoleLine> lines = GetTableLines(GetColumnNames(targets), visibleTargets, now, false, columnWidths, hiddenColumns);
+
+                InsertHiddenTargetsLine(lines, targets.Count - visibleTargets.Count);
+
+                return lines;
             }
 
-            public static List<ConsoleLine> GetOutageLines(IEnumerable<PingTarget> targets, DateTime startTime, DateTime now)
+            public static string GetHiddenTargetsText(int hiddenCount)
+            {
+                return string.Format(Strings.HiddenTargets, hiddenCount);
+            }
+
+            private static void InsertHiddenTargetsLine(List<ConsoleLine> lines, int hiddenCount)
+            {
+                if (hiddenCount > 0)
+                {
+                    lines.Insert(lines.Count - 1, new ConsoleLine(GetHiddenTargetsText(hiddenCount), null));
+                }
+            }
+
+            public static List<ConsoleLine> GetOutageLines(IEnumerable<PingTarget> targets, int hiddenCount, DateTime startTime, DateTime now)
             {
                 string dateTimeFormat = GetDateTimePattern(now.ToLocalTime().Date != startTime.ToLocalTime().Date);
 
@@ -120,7 +156,10 @@ namespace Pingt
 
                 grid.AddRowLine();
 
-                return grid.GetLines();
+                List<ConsoleLine> lines = grid.GetLines();
+                InsertHiddenTargetsLine(lines, hiddenCount);
+
+                return lines;
             }
 
             public static string GetTitleText(IReadOnlyCollection<PingTargetSnapshot> targets, TimeSpan duration)
@@ -134,7 +173,12 @@ namespace Pingt
             {
                 return (targets.Count(target => target.State == TargetState.Reachable),
                         targets.Count(target => target.State == TargetState.Outage),
-                        targets.Count(target => target.State is TargetState.Unreachable or TargetState.HostNotFound));
+                        targets.Count(IsUnreachable));
+            }
+
+            private static bool IsUnreachable(PingTargetSnapshot target)
+            {
+                return target.State is TargetState.Unreachable or TargetState.HostNotFound;
             }
 
             private static string GetSummaryText(IReadOnlyCollection<PingTargetSnapshot> targets)
@@ -181,13 +225,40 @@ namespace Pingt
                 }
             }
 
-            private static string GetHeaderText(IReadOnlyCollection<PingTargetSnapshot> targets, TimeSpan duration, int tableWidth, int width)
+            private string GetHeaderText(IReadOnlyCollection<PingTargetSnapshot> targets, TimeSpan duration, int tableWidth, int width)
             {
                 string text = string.Format(Strings.TableStatusLine, GetDurationText(duration, false), GetSummaryText(targets));
-                string keyHint = string.Format(Strings.TableKeyHint, Strings.KeyCtrlBreak, Strings.KeyCtrlC);
-                string textWithKeyHint = text.PadRight(Math.Max(text.Length + KeyHintDistance, tableWidth - keyHint.Length)) + keyHint;
+                List<string> keyHints = GetKeyHints(targets);
 
-                return textWithKeyHint.Length <= width ? textWithKeyHint : text;
+                while (keyHints.Count > 0)
+                {
+                    string keyHint = string.Join(", ", keyHints);
+                    string textWithKeyHint = text.PadRight(Math.Max(text.Length + KeyHintDistance, tableWidth - keyHint.Length)) + keyHint;
+
+                    if (textWithKeyHint.Length <= width)
+                    {
+                        return textWithKeyHint;
+                    }
+
+                    keyHints.RemoveAt(keyHints.Count - 1);
+                }
+
+                return text;
+            }
+
+            private List<string> GetKeyHints(IReadOnlyCollection<PingTargetSnapshot> targets)
+            {
+                var keyHints = new List<string>();
+
+                if (AcceptsKeys && (_hidesUnreachableTargets || targets.Any(IsUnreachable)))
+                {
+                    keyHints.Add(string.Format(_hidesUnreachableTargets ? Strings.KeyHintShow : Strings.KeyHintHide, ToggleUnreachableTargetsKey));
+                }
+
+                keyHints.Add(string.Format(Strings.KeyHintOutages, Strings.KeyCtrlBreak));
+                keyHints.Add(string.Format(Strings.KeyHintStop, Strings.KeyCtrlC));
+
+                return keyHints;
             }
 
             private static IEnumerable<string> GetColumnNames(IReadOnlyList<PingTargetSnapshot> targets)

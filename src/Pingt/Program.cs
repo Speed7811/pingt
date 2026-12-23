@@ -1450,6 +1450,7 @@ namespace Pingt
             WriteLine(Strings.HelpKeys);
             WriteHelpEntry(Strings.KeyCtrlBreak, Strings.HelpShowStatistics);
             WriteHelpEntry(Strings.KeyCtrlC, Strings.HelpStopPinging);
+            WriteHelpEntry(ToggleUnreachableTargetsKey.ToString(), Strings.HelpToggleUnreachableTargets);
 
             Environment.Exit(0);
         }

@@ -102,8 +102,17 @@
   <data name="TableStatusLine" xml:space="preserve">
     <value>Läuft seit {0} - {1}</value>
   </data>
-  <data name="TableKeyHint" xml:space="preserve">
-    <value>{0}: Ausfälle, {1}: Beenden</value>
+  <data name="KeyHintHide" xml:space="preserve">
+    <value>{0}: Ausblenden</value>
+  </data>
+  <data name="KeyHintShow" xml:space="preserve">
+    <value>{0}: Einblenden</value>
+  </data>
+  <data name="KeyHintOutages" xml:space="preserve">
+    <value>{0}: Ausfälle</value>
+  </data>
+  <data name="KeyHintStop" xml:space="preserve">
+    <value>{0}: Beenden</value>
   </data>
   <data name="SummaryReachable" xml:space="preserve">
     <value>{0} OK</value>
@@ -116,6 +125,9 @@
   </data>
   <data name="MoreTargets" xml:space="preserve">
     <value>+ {0} weitere</value>
+  </data>
+  <data name="HiddenTargets" xml:space="preserve">
+    <value>+ {0} nicht erreichbar (ausgeblendet)</value>
   </data>
   <data name="TargetReachable" xml:space="preserve">
     <value>OK</value>
@@ -371,5 +383,8 @@
   </data>
   <data name="HelpStopPinging" xml:space="preserve">
     <value>Beendet das Pingen.</value>
+  </data>
+  <data name="HelpToggleUnreachableTargets" xml:space="preserve">
+    <value>Blendet bei mehreren Zielen die nicht erreichbaren aus und wieder ein.</value>
   </data>
 </root>

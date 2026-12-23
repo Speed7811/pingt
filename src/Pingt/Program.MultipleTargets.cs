@@ -14,13 +14,16 @@ namespace Pingt
     {
         private const int PingPauseTime = 1000;
         private const int ScreenRefreshInterval = 500;
+        private const int KeyCheckInterval = 50;
+        private const ConsoleKey ToggleUnreachableTargetsKey = ConsoleKey.H;
 
         private enum MultipleTargetsWaitHandleIndex : byte
         {
             Shutdown = 0,
             Finished = 1,
             PrintStatistics = 2,
-            StatusChange = 3
+            StatusChange = 3,
+            ToggleUnreachableTargets = 4
         }
 
         private static void PingMultipleTargets(IReadOnlyList<string> hosts, ArgumentCollection args, PingSettings settings)
@@ -28,12 +31,13 @@ namespace Pingt
             DateTime startTime = DateTime.UtcNow;
             List<PingTarget> targets = hosts.Select(host => new PingTarget(host, startTime, settings.SlowThreshold)).ToList();
             var reportedStatusChanges = new ConcurrentQueue<StatusChange>();
-            var table = new TargetTable();
+            var table = new TargetTable { AcceptsKeys = !Console.IsOutputRedirected && !Console.IsInputRedirected };
 
             var cancellation = new CancellationTokenSource();
             var shutdownEvent = new ManualResetEvent(false);
             var printStatisticsEvent = new AutoResetEvent(false);
             var statusChangeEvent = new AutoResetEvent(false);
+            var toggleUnreachableTargetsEvent = new AutoResetEvent(false);
 
             HandleCancelKeys(shutdownEvent, printStatisticsEvent);
 
@@ -52,11 +56,17 @@ namespace Pingt
 
             Task pingTask = Task.WhenAll(targets.Select((target, index) => PingTargetAsync(target, hosts[index], args, settings, ReportStatusChange, cancellation)));
 
-            var waitHandles = new WaitHandle[4];
+            var waitHandles = new WaitHandle[5];
             waitHandles[(int)MultipleTargetsWaitHandleIndex.Shutdown] = shutdownEvent;
             waitHandles[(int)MultipleTargetsWaitHandleIndex.Finished] = ((IAsyncResult)pingTask).AsyncWaitHandle;
             waitHandles[(int)MultipleTargetsWaitHandleIndex.PrintStatistics] = printStatisticsEvent;
             waitHandles[(int)MultipleTargetsWaitHandleIndex.StatusChange] = statusChangeEvent;
+            waitHandles[(int)MultipleTargetsWaitHandleIndex.ToggleUnreachableTargets] = toggleUnreachableTargetsEvent;
+
+            if (table.AcceptsKeys)
+            {
+                _ = WatchKeysAsync(toggleUnreachableTargetsEvent, cancellation.Token);
+            }
 
             bool isFinished = false;
 
@@ -75,7 +85,12 @@ namespace Pingt
                     case (int)MultipleTargetsWaitHandleIndex.PrintStatistics:
 
                         screen?.Clear();
-                        PrintOutages(targets, startTime);
+                        PrintOutages(targets, startTime, table);
+                        break;
+
+                    case (int)MultipleTargetsWaitHandleIndex.ToggleUnreachableTargets:
+
+                        table.ToggleUnreachableTargets();
                         break;
                 }
             }
@@ -90,6 +105,22 @@ namespace Pingt
             RefreshTargets(targets, reportedStatusChanges, startTime, table, screen);
             screen?.Clear();
             PrintMultipleTargetsStatistics(targets, startTime, table);
+        }
+
+        private static async Task WatchKeysAsync(EventWaitHandle toggleUnreachableTargetsEvent, CancellationToken cancellationToken)
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                while (Console.KeyAvailable)
+                {
+                    if (Console.ReadKey(true).Key == ToggleUnreachableTargetsKey)
+                    {
+                        toggleUnreachableTargetsEvent.Set();
+                    }
+                }
+
+                await Task.Delay(KeyCheckInterval, CancellationToken.None);
+            }
         }
 
         private static async Task PingTargetAsync(PingTarget target, string host, ArgumentCollection args, PingSettings settings, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
@@ -196,21 +227,30 @@ namespace Pingt
             WriteLine(Environment.NewLine + string.Format(Strings.StatisticsForMultipleTargets, targets.Count, GetDurationText(now.Subtract(startTime), false)));
             WriteLine();
             WriteLines(table.GetTableLines(snapshots, now));
-            PrintOutages(targets, startTime);
+            PrintOutages(targets, startTime, table);
             WriteLine(Environment.NewLine + Strings.PingFinished);
         }
 
-        private static void PrintOutages(IReadOnlyList<PingTarget> targets, DateTime startTime)
+        private static void PrintOutages(IReadOnlyList<PingTarget> targets, DateTime startTime, TargetTable table)
         {
-            if (targets.All(target => target.GetOutages().Count == 0))
+            List<PingTarget> visibleTargets = targets.Where(target => !table.IsHidden(target.GetSnapshot())).ToList();
+            int hiddenCount = targets.Count - visibleTargets.Count;
+
+            if (visibleTargets.All(target => target.GetOutages().Count == 0))
             {
                 WriteLine(Environment.NewLine + Strings.NoOutages);
+
+                if (hiddenCount > 0)
+                {
+                    WriteLine(TargetTable.GetHiddenTargetsText(hiddenCount));
+                }
+
                 return;
             }
 
             WriteLine(Environment.NewLine + Strings.OutagesOfMultipleTargets);
             WriteLine();
-            WriteLines(TargetTable.GetOutageLines(targets, startTime, DateTime.UtcNow));
+            WriteLines(TargetTable.GetOutageLines(visibleTargets, hiddenCount, startTime, DateTime.UtcNow));
         }
 
         private static void WriteLines(IEnumerable<ConsoleLine> lines)
