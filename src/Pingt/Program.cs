@@ -316,6 +316,7 @@ namespace Pingt
                             // Ping.Send in its own task instead of SendPingAsync: on Windows a SendPingAsync task only completes
                             // when the ping does (reply or timeout), even with a CancellationToken. WaitAny below therefore also
                             // waits for CTRL+C and CTRL+BREAK and reacts at once, leaving the running ping behind.
+                            DateTime pingSendTime = DateTime.UtcNow;
                             Task<PingReply> pingTask = Task.Factory.StartNew<PingReply>(() =>
                             {
                                 return ping.Send(destinationIP.ToString(), timeout, buffer, options);
@@ -362,7 +363,7 @@ namespace Pingt
                                             if (pingTask.Exception.InnerException != null && pingTask.Exception.InnerException.GetType() == typeof(PingException))
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed, pingSendTime);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)
@@ -403,7 +404,7 @@ namespace Pingt
                                                 roundTripTimes.Add(pingReply.RoundtripTime);
 
                                                 bool isSlow = roundTripTimes.IsSlow(pingReply.RoundtripTime);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success) || isSlow != isPreviousReplySlow;
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success, DateTime.UtcNow) || isSlow != isPreviousReplySlow;
                                                 isPreviousReplySlow = isSlow;
 
                                                 var result = new StringBuilder();
@@ -436,7 +437,7 @@ namespace Pingt
                                             else
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed, pingSendTime);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)

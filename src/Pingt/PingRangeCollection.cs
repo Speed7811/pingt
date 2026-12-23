@@ -27,7 +27,7 @@ namespace Pingt
             }
         }
 
-        public bool IncCount(RangeType rangeType)
+        public bool IncCount(RangeType rangeType, DateTime changeTime)
         {
             PingRange currentPingRange = _pingRanges.Last();
             bool isNewRange = currentPingRange.RangeType != rangeType;
@@ -38,7 +38,7 @@ namespace Pingt
             }
             else if (currentPingRange.RangeType != rangeType)
             {
-                currentPingRange.EndDate = DateTime.UtcNow;
+                currentPingRange.EndDate = changeTime;
 
                 currentPingRange = new PingRange(currentPingRange.EndDate.Value); // New Ping Range
                 currentPingRange.RangeType = rangeType;
