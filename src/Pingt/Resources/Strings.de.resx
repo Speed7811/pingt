@@ -87,6 +87,9 @@
   <data name="NoReplyFrom" xml:space="preserve">
     <value>Keine Antwort von {0}: seq={1} - {2}</value>
   </data>
+  <data name="OutageEnded" xml:space="preserve">
+    <value>- Ausfall {0}, {1} verloren</value>
+  </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>Allgemeiner Fehler</value>
   </data>
@@ -248,6 +251,9 @@
   </data>
   <data name="HelpOutputFile" xml:space="preserve">
     <value>Schreibt die Ausgabe in eine Datei. Achtung: Eine vorhandene Datei wird ohne Rückfrage überschrieben.</value>
+  </data>
+  <data name="HelpStatusChangesOnly" xml:space="preserve">
+    <value>Zeigt nur den Beginn und das Ende von Ausfällen an.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
     <value>Zeitlimit in Millisekunden für die einzelnen Antworten.</value>

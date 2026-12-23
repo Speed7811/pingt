@@ -56,6 +56,7 @@ namespace Pingt
         private const string ArgSendBufferSize = "-l";
         private const string ArgEchoRequestCount = "-n";
         private const string ArgOutputFile = "-o";
+        private const string ArgStatusChangesOnly = "-q";
         private const string ArgResponseTimeout = "-w";
         private const string ArgForceIPv4 = "-4";
         private const string ArgForceIPv6 = "-6";
@@ -80,7 +81,8 @@ namespace Pingt
             ForceIPv4 = 6,
             ForceIPv6 = 7,
             Destination = 8,
-            DontFragment = 9
+            DontFragment = 9,
+            StatusChangesOnly = 10
         }
 
         private enum WaitHandleIndex : byte
@@ -257,6 +259,7 @@ namespace Pingt
                     DateTime pingStartTime = DateTime.UtcNow;
                     int pingCount = 0;
                     var pingRanges = new PingRangeCollection(pingStartTime);
+                    bool statusChangesOnly = args.IsSet(ArgumentType.StatusChangesOnly);
 
                     var shutdownEvent = new ManualResetEvent(false);
                     var printStatisticsEvent = new AutoResetEvent(false);
@@ -389,7 +392,7 @@ namespace Pingt
                                             if (pingTask.Exception.InnerException != null && pingTask.Exception.InnerException.GetType() == typeof(PingException))
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)
@@ -397,7 +400,10 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, Strings.StatusGeneralFailure)}", consoleColor);
+                                                if (!statusChangesOnly || isStatusChange)
+                                                {
+                                                    WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, destinationIP, countSend, Strings.StatusGeneralFailure)}", consoleColor);
+                                                }
                                             }
                                             else
                                             {
@@ -423,7 +429,7 @@ namespace Pingt
                                             if (pingReply.Status == IPStatus.Success)
                                             {
                                                 Interlocked.Add(ref countReceived, 1);
-                                                pingRanges.IncCount(RangeType.Success);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success);
 
                                                 roundTripTimes.Add(pingReply.RoundtripTime);
 
@@ -444,12 +450,20 @@ namespace Pingt
                                                     result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
                                                 }
 
-                                                WriteLineWithColor(result.ToString(), ColorOk);
+                                                if (statusChangesOnly && isStatusChange && pingRanges.PreviousRange != null)
+                                                {
+                                                    result.Append(" " + GetOutageText(pingRanges.PreviousRange));
+                                                }
+
+                                                if (!statusChangesOnly || isStatusChange)
+                                                {
+                                                    WriteLineWithColor(result.ToString(), ColorOk);
+                                                }
                                             }
                                             else
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)
@@ -457,7 +471,10 @@ namespace Pingt
                                                     consoleColor = ColorFailed;
                                                 }
 
-                                                WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusText(pingReply.Status))}", consoleColor);
+                                                if (!statusChangesOnly || isStatusChange)
+                                                {
+                                                    WriteLineWithColor($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.NoReplyFrom, replyAddress, countSend, GetStatusText(pingReply.Status))}", consoleColor);
+                                                }
                                             }
                                         }
                                         break;
@@ -570,6 +587,16 @@ namespace Pingt
                         }
 
                         args.Add(ArgumentType.DontFragment);
+                        break;
+
+                    case ArgStatusChangesOnly:
+
+                        if (args.IsSet(ArgumentType.StatusChangesOnly))
+                        {
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
+                        }
+
+                        args.Add(ArgumentType.StatusChangesOnly);
                         break;
 
                     case ArgTtl:
@@ -1255,6 +1282,11 @@ namespace Pingt
             }
         }
 
+        internal static string GetOutageText(PingRange outage)
+        {
+            return string.Format(Strings.OutageEnded, GetDurationText(outage.EndDate.Value.Subtract(outage.StartDate)), outage.Count);
+        }
+
         private static void PrintFatalExceptionAndExit(Exception ex)
         {
             DateTime now = DateTime.Now;
@@ -1314,6 +1346,7 @@ namespace Pingt
             WriteHelpEntry("-l size", Strings.HelpSendBufferSize);
             WriteHelpEntry("-n count", Strings.HelpEchoRequestCount);
             WriteHelpEntry("-o <output_file>", Strings.HelpOutputFile);
+            WriteHelpEntry("-q", Strings.HelpStatusChangesOnly);
             WriteHelpEntry("-w timeout", Strings.HelpResponseTimeout);
             WriteHelpEntry("-4", Strings.HelpForceIPv4);
             WriteHelpEntry("-6", Strings.HelpForceIPv6);
@@ -1524,6 +1557,9 @@ namespace Pingt
                             break;
                         case ArgumentType.DontFragment:
                             exeArgs.Append($" {ArgDontFragment}");
+                            break;
+                        case ArgumentType.StatusChangesOnly:
+                            exeArgs.Append($" {ArgStatusChangesOnly}");
                             break;
                         case ArgumentType.TTL:
                             exeArgs.Append($" {ArgTtl} {Convert.ToString(arg.Value)}");

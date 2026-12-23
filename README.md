@@ -19,6 +19,7 @@ once – right in the familiar Windows console.
   taskbar too.
 - **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
   pinging several.
+- **Compact output:** `-q` shows only the start and end of each outage, for runs over days.
 - **Colored output:** green, yellow on losses, red on total failure.
 - **Familiar options:** `-a -f -i -l -n -w -4 -6` work as in the Windows `ping`.
 - **Single file:** a native executable, no .NET installation required.
@@ -73,6 +74,7 @@ pingt [options] target_name[..range|+count] [target_name ...]
 | `-l size` | Send buffer size (default 32, max. 65500). |
 | `-n count` | Number of echo requests to send (default: until Ctrl+C). |
 | `-o <output_file>` | Write the output to a file. Caution: An existing file is overwritten without prompting. |
+| `-q` | Show only the start and end of outages. |
 | `-w timeout` | Timeout in milliseconds to wait for each reply (default 4000). |
 | `-4` | Force using IPv4. |
 | `-6` | Force using IPv6. |
@@ -125,6 +127,7 @@ the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 |---|---|
 | `pingt server01` | Runs continuously with timestamps until you press Ctrl+C. |
 | `pingt -o C:\Logs\router.txt 192.168.1.1` | Also writes a log to the file. |
+| `pingt -q server01` | Shows the first reply, then only the start and end of each outage with duration and lost requests. |
 | `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
 | `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02, each target in its own tab. |

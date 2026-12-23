@@ -54,5 +54,45 @@ namespace Pingt.Tests
             Assert.Equal(ranges[1].EndDate.Value, ranges[2].StartDate);
             Assert.Null(ranges[2].EndDate);
         }
+
+        [Fact]
+        public void ReportsOnlyTheFirstReplyOfARangeAsNewRange()
+        {
+            var pingRanges = new PingRangeCollection(DateTime.UtcNow);
+
+            Assert.True(pingRanges.IncCount(RangeType.Success));
+            Assert.False(pingRanges.IncCount(RangeType.Success));
+            Assert.True(pingRanges.IncCount(RangeType.Failed));
+            Assert.False(pingRanges.IncCount(RangeType.Failed));
+            Assert.True(pingRanges.IncCount(RangeType.Success));
+            Assert.False(pingRanges.IncCount(RangeType.Success));
+        }
+
+        [Fact]
+        public void HasNoPreviousRangeBeforeTheTypeChanges()
+        {
+            var pingRanges = new PingRangeCollection(DateTime.UtcNow);
+            Assert.Null(pingRanges.PreviousRange);
+
+            pingRanges.IncCount(RangeType.Failed);
+            pingRanges.IncCount(RangeType.Failed);
+
+            Assert.Null(pingRanges.PreviousRange);
+        }
+
+        [Fact]
+        public void PreviousRangeIsTheOutageAfterTheFirstReply()
+        {
+            var pingRanges = new PingRangeCollection(DateTime.UtcNow);
+
+            pingRanges.IncCount(RangeType.Success);
+            pingRanges.IncCount(RangeType.Failed);
+            pingRanges.IncCount(RangeType.Failed);
+            pingRanges.IncCount(RangeType.Success);
+
+            Assert.Equal(RangeType.Failed, pingRanges.PreviousRange.RangeType);
+            Assert.Equal(2L, pingRanges.PreviousRange.Count);
+            Assert.NotNull(pingRanges.PreviousRange.EndDate);
+        }
     }
 }
