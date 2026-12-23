@@ -290,6 +290,14 @@ namespace Pingt
                         e.Cancel = true;
                     };
 
+                    void RefreshStatusLine()
+                    {
+                        if (showStatusLine)
+                        {
+                            WriteStatusLine(() => GetStatusLineText(DateTime.UtcNow.Subtract(pingStartTime), Interlocked.Read(ref countSend), Interlocked.Read(ref countLost), roundTripTimes.SlowCount), shutdownEvent);
+                        }
+                    }
+
                     // Console-Title
                     Task consoleTitleTask = Task.Factory.StartNew(() =>
                     {
@@ -306,14 +314,9 @@ namespace Pingt
                                 currentCountReceived = Interlocked.Read(ref countReceived);
                                 currentCountLost = Interlocked.Read(ref countLost);
 
-                                TimeSpan currentDuration = DateTime.UtcNow.Subtract(pingStartTime);
+                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageText(currentCountSend, currentCountLost)}) - {GetDurationText(DateTime.UtcNow.Subtract(pingStartTime), false)}";
 
-                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageText(currentCountSend, currentCountLost)}) - {GetDurationText(currentDuration, false)}";
-
-                                if (showStatusLine)
-                                {
-                                    WriteStatusLine(GetStatusLineText(currentDuration, currentCountSend, currentCountLost, roundTripTimes.SlowCount), shutdownEvent);
-                                }
+                                RefreshStatusLine();
                             }
                             finally
                             {
@@ -493,6 +496,8 @@ namespace Pingt
                                                 }
                                             }
                                         }
+
+                                        RefreshStatusLine();
                                         break;
                                 }
                             }
@@ -1932,7 +1937,7 @@ namespace Pingt
             WriteLineToOutputFile(value);
         }
 
-        private static void WriteStatusLine(string value, WaitHandle shutdownEvent)
+        private static void WriteStatusLine(Func<string> getText, WaitHandle shutdownEvent)
         {
             lock (s_consoleLock)
             {
@@ -1943,6 +1948,7 @@ namespace Pingt
 
                 ClearStatusLine();
 
+                string value = getText();
                 string visibleValue = value.Substring(0, Math.Min(value.Length, GetStatusLineMaxLength()));
 
                 Console.Write(visibleValue);
