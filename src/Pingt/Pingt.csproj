@@ -28,6 +28,11 @@
     <InternalsVisibleTo Include="Pingt.Tests" />
   </ItemGroup>
 
+  <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <LinkerArg Include="/SWAPRUN:NET" />
+    <LinkerArg Include="/SWAPRUN:CD" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Update="Resources\Strings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Pingt.Resources" StronglyTypedClassName="Strings" StronglyTypedFileName="$(IntermediateOutputPath)Strings.Designer.cs" />
   </ItemGroup>
