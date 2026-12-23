@@ -87,9 +87,6 @@
   <data name="NoReplyFrom" xml:space="preserve">
     <value>No reply from {0}: seq={1} - {2}</value>
   </data>
-  <data name="OutageEnded" xml:space="preserve">
-    <value>- outage {0}</value>
-  </data>
   <data name="StatusLine" xml:space="preserve">
     <value>Running for {0} - {1} sent, {2} lost</value>
   </data>

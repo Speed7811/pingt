@@ -27,14 +27,6 @@ namespace Pingt
             }
         }
 
-        public PingRange PreviousRange
-        {
-            get
-            {
-                return _pingRanges.Count > 1 ? _pingRanges[_pingRanges.Count - 2] : null;
-            }
-        }
-
         public bool IncCount(RangeType rangeType)
         {
             PingRange currentPingRange = _pingRanges.Last();

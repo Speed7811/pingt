@@ -461,11 +461,6 @@ namespace Pingt
                                                     result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
                                                 }
 
-                                                if (statusChangesOnly && isStatusChange && pingRanges.PreviousRange != null)
-                                                {
-                                                    result.Append(" " + GetOutageText(pingRanges.PreviousRange));
-                                                }
-
                                                 if (!statusChangesOnly || isStatusChange)
                                                 {
                                                     WriteLineWithColor(result.ToString(), ColorOk);
@@ -1291,11 +1286,6 @@ namespace Pingt
             {
                 return duration.ToString($@"d\.hh\:mm\:ss{msFormatString}");
             }
-        }
-
-        internal static string GetOutageText(PingRange outage)
-        {
-            return string.Format(Strings.OutageEnded, GetDurationText(outage.EndDate.Value.Subtract(outage.StartDate)));
         }
 
         internal static string GetStatusLineText(TimeSpan duration, long countSend, long countLost)
