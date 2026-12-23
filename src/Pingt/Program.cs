@@ -27,6 +27,7 @@ namespace Pingt
 
         private const ConsoleColor ColorInfo = ConsoleColor.White;
         private const ConsoleColor ColorOk = ConsoleColor.Green;
+        private const ConsoleColor ColorSlow = ConsoleColor.Cyan;
         private const ConsoleColor ColorWarn = ConsoleColor.Yellow;
         private const ConsoleColor ColorFailed = ConsoleColor.Red;
 
@@ -39,6 +40,9 @@ namespace Pingt
 
         private const int SendBufferSizeMin = 0;
         private const int SendBufferSizeMax = 65500;
+
+        private const int SlowThresholdMin = 1;
+        private const int SlowThresholdMax = int.MaxValue;
 
         private const int EchoRequestCountMin = 1;
         private const int EchoRequestCountMax = int.MaxValue;
@@ -54,6 +58,7 @@ namespace Pingt
         private const string ArgDontFragment = "-f";
         private const string ArgTtl = "-i";
         private const string ArgSendBufferSize = "-l";
+        private const string ArgSlowThreshold = "-m";
         private const string ArgEchoRequestCount = "-n";
         private const string ArgOutputFile = "-o";
         private const string ArgStatusChangesOnly = "-q";
@@ -82,7 +87,8 @@ namespace Pingt
             ForceIPv6 = 7,
             Destination = 8,
             DontFragment = 9,
-            StatusChangesOnly = 10
+            StatusChangesOnly = 10,
+            SlowThreshold = 11
         }
 
         private enum WaitHandleIndex : byte
@@ -258,7 +264,8 @@ namespace Pingt
                     long countSend = 0;
                     long countReceived = 0;
                     long countLost = 0;
-                    var roundTripTimes = new RoundTripTimeStatistics();
+                    var roundTripTimes = new RoundTripTimeStatistics(args.IsSet(ArgumentType.SlowThreshold) ? (int)args[ArgumentType.SlowThreshold] : null);
+                    bool isPreviousReplySlow = false;
                     DateTime pingStartTime = DateTime.UtcNow;
                     int pingCount = 0;
                     var pingRanges = new PingRangeCollection(pingStartTime);
@@ -283,6 +290,14 @@ namespace Pingt
                         e.Cancel = true;
                     };
 
+                    void RefreshStatusLine()
+                    {
+                        if (showStatusLine)
+                        {
+                            WriteStatusLine(() => GetStatusLineText(DateTime.UtcNow.Subtract(pingStartTime), Interlocked.Read(ref countSend), Interlocked.Read(ref countLost), roundTripTimes.SlowCount), shutdownEvent);
+                        }
+                    }
+
                     // Console-Title
                     Task consoleTitleTask = Task.Factory.StartNew(() =>
                     {
@@ -299,14 +314,9 @@ namespace Pingt
                                 currentCountReceived = Interlocked.Read(ref countReceived);
                                 currentCountLost = Interlocked.Read(ref countLost);
 
-                                TimeSpan currentDuration = DateTime.UtcNow.Subtract(pingStartTime);
+                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageText(currentCountSend, currentCountLost)}) - {GetDurationText(DateTime.UtcNow.Subtract(pingStartTime), false)}";
 
-                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageLossText(currentCountSend, currentCountLost)}) - {GetDurationText(currentDuration, false)}";
-
-                                if (showStatusLine)
-                                {
-                                    WriteStatusLine(GetStatusLineText(currentDuration, currentCountSend, currentCountLost), shutdownEvent);
-                                }
+                                RefreshStatusLine();
                             }
                             finally
                             {
@@ -440,9 +450,12 @@ namespace Pingt
                                             if (pingReply.Status == IPStatus.Success)
                                             {
                                                 Interlocked.Add(ref countReceived, 1);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success);
 
                                                 roundTripTimes.Add(pingReply.RoundtripTime);
+
+                                                bool isSlow = roundTripTimes.IsSlow(pingReply.RoundtripTime);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success) || isSlow != isPreviousReplySlow;
+                                                isPreviousReplySlow = isSlow;
 
                                                 var result = new StringBuilder();
                                                 result.Append($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
@@ -461,9 +474,14 @@ namespace Pingt
                                                     result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
                                                 }
 
+                                                if (isSlow)
+                                                {
+                                                    result.Append(" " + Strings.ReplySlow);
+                                                }
+
                                                 if (!statusChangesOnly || isStatusChange)
                                                 {
-                                                    WriteLineWithColor(result.ToString(), ColorOk);
+                                                    WriteLineWithColor(result.ToString(), isSlow ? ColorSlow : ColorOk);
                                                 }
                                             }
                                             else
@@ -483,6 +501,8 @@ namespace Pingt
                                                 }
                                             }
                                         }
+
+                                        RefreshStatusLine();
                                         break;
                                 }
                             }
@@ -652,6 +672,31 @@ namespace Pingt
                         else
                         {
                             PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, SendBufferSizeMin, SendBufferSizeMax)}");
+                        }
+                        break;
+
+                    case ArgSlowThreshold:
+
+                        if (args.IsSet(ArgumentType.SlowThreshold))
+                        {
+                            PrintParameterInfoAndExit(string.Format(Strings.ArgOptionSpecifiedSeveralTimes, arg));
+                        }
+
+                        if (argIndex + 1 >= Environment.GetCommandLineArgs().Length)
+                        {
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, SlowThresholdMin, SlowThresholdMax)}");
+                        }
+
+                        int slowThreshold = 0;
+
+                        if (int.TryParse(Environment.GetCommandLineArgs()[argIndex + 1], out slowThreshold) && slowThreshold >= SlowThresholdMin && slowThreshold <= SlowThresholdMax)
+                        {
+                            args.Add(ArgumentType.SlowThreshold, slowThreshold);
+                            argIndex += 1;
+                        }
+                        else
+                        {
+                            PrintParameterInfoAndExit($"{string.Format(Strings.ArgInvalidOptionValue, arg)} {string.Format(Strings.ArgInvalidRange, SlowThresholdMin, SlowThresholdMax)}");
                         }
                         break;
 
@@ -1137,21 +1182,21 @@ namespace Pingt
             return roundTripTime.HasValue ? Math.Round(roundTripTime.Value, 2, MidpointRounding.AwayFromZero).ToString() + "ms" : Strings.NotAvailable;
         }
 
-        internal static string GetPercentageLossText(long countSend, long countLost)
+        internal static string GetPercentageText(long totalCount, long count)
         {
-            double percentageLoss = Math.Round((double)(countLost * 100) / countSend, 2, MidpointRounding.AwayFromZero);
+            double percentage = Math.Round((double)(count * 100) / totalCount, 2, MidpointRounding.AwayFromZero);
 
-            if (double.IsNaN(percentageLoss))
+            if (double.IsNaN(percentage))
             {
-                percentageLoss = 0;
+                percentage = 0;
             }
 
             string format = null;
-            if (percentageLoss == 0)
+            if (percentage == 0)
             {
-                if (countLost > 0)
+                if (count > 0)
                 {
-                    percentageLoss = 0.01;
+                    percentage = 0.01;
                     format = "<{0:0.00}%";
                 }
                 else
@@ -1159,9 +1204,9 @@ namespace Pingt
                     format = "{0:0.##}%";
                 }
             }
-            else if (percentageLoss == 100 && countLost < countSend)
+            else if (percentage == 100 && count < totalCount)
             {
-                percentageLoss = 99.99;
+                percentage = 99.99;
                 format = ">{0:0.00}%";
             }
             else
@@ -1169,7 +1214,7 @@ namespace Pingt
                 format = "{0:0.00}%";
             }
 
-            return string.Format(format, percentageLoss);
+            return string.Format(format, percentage);
         }
 
         internal static string GetStatusText(IPStatus status)
@@ -1288,9 +1333,11 @@ namespace Pingt
             }
         }
 
-        internal static string GetStatusLineText(TimeSpan duration, long countSend, long countLost)
+        internal static string GetStatusLineText(TimeSpan duration, long countSend, long countLost, long? countSlow)
         {
-            return string.Format(Strings.StatusLine, GetDurationText(duration, false), countSend, countLost);
+            return countSlow.HasValue
+                ? string.Format(Strings.StatusLineWithSlow, GetDurationText(duration, false), countSend, countLost, countSlow.Value)
+                : string.Format(Strings.StatusLine, GetDurationText(duration, false), countSend, countLost);
         }
 
         private static void PrintFatalExceptionAndExit(Exception ex)
@@ -1350,6 +1397,7 @@ namespace Pingt
             WriteHelpEntry("-f", Strings.HelpDontFragment);
             WriteHelpEntry("-i TTL", Strings.HelpTtl);
             WriteHelpEntry("-l size", Strings.HelpSendBufferSize);
+            WriteHelpEntry("-m threshold", Strings.HelpSlowThreshold);
             WriteHelpEntry("-n count", Strings.HelpEchoRequestCount);
             WriteHelpEntry("-o <output_file>", Strings.HelpOutputFile);
             WriteHelpEntry("-q", Strings.HelpStatusChangesOnly);
@@ -1431,7 +1479,7 @@ namespace Pingt
                     totalColor = ColorOk;
                 }
 
-                var consoleGridStatistics = new ConsoleGrid(new[] {
+                var statisticsColumns = new List<ConsoleGrid.Column> {
             new ConsoleGrid.Column(Strings.ColumnSent, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnReceived, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnLost, ConsoleGrid.TextAlignment.Right),
@@ -1441,23 +1489,34 @@ namespace Pingt
             new ConsoleGrid.Column(Strings.ColumnRttMedian, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnRttPercentile95, ConsoleGrid.TextAlignment.Right),
             new ConsoleGrid.Column(Strings.ColumnRttJitter, ConsoleGrid.TextAlignment.Right)
-          });
+          };
 
-                consoleGridStatistics.AddRowLine();
-                consoleGridStatistics.AddColumnHeader();
-                consoleGridStatistics.AddRowLine();
-
-                consoleGridStatistics.AddRowValues(new[] {
+                var statisticsValues = new List<ConsoleGrid.RowColumnValue> {
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnSent, countSend.ToString()),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnReceived, countReceived.ToString()),
-                                                new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageLossText(countSend, countLost)})"),
+                                                new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{countLost} ({GetPercentageText(countSend, countLost)})"),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(roundTripTimes.Minimum)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(roundTripTimes.Maximum)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(roundTripTimes.Average)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttMedian, GetRoundTripTimeText(roundTripTimes.Median)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttPercentile95, GetRoundTripTimeText(roundTripTimes.Percentile95)),
                                                 new ConsoleGrid.RowColumnValue(Strings.ColumnRttJitter, GetRoundTripTimeText(roundTripTimes.Jitter))
-                                              }, totalColor);
+                                              };
+
+                if (roundTripTimes.SlowCount.HasValue)
+                {
+                    int slowColumnIndex = statisticsColumns.FindIndex(column => column.Name == Strings.ColumnLost) + 1;
+
+                    statisticsColumns.Insert(slowColumnIndex, new ConsoleGrid.Column(Strings.ColumnSlow, ConsoleGrid.TextAlignment.Right));
+                    statisticsValues.Insert(slowColumnIndex, new ConsoleGrid.RowColumnValue(Strings.ColumnSlow, $"{roundTripTimes.SlowCount} ({GetPercentageText(countReceived, roundTripTimes.SlowCount.Value)})"));
+                }
+
+                var consoleGridStatistics = new ConsoleGrid(statisticsColumns.ToArray());
+
+                consoleGridStatistics.AddRowLine();
+                consoleGridStatistics.AddColumnHeader();
+                consoleGridStatistics.AddRowLine();
+                consoleGridStatistics.AddRowValues(statisticsValues.ToArray(), totalColor);
 
                 consoleGridStatistics.WriteLinesToConsole();
 
@@ -1572,6 +1631,9 @@ namespace Pingt
                             break;
                         case ArgumentType.SendBufferSize:
                             exeArgs.Append($" {ArgSendBufferSize} {Convert.ToString(arg.Value)}");
+                            break;
+                        case ArgumentType.SlowThreshold:
+                            exeArgs.Append($" {ArgSlowThreshold} {Convert.ToString(arg.Value)}");
                             break;
                         case ArgumentType.EchoRequestCount:
                             exeArgs.Append($" {ArgEchoRequestCount} {Convert.ToString(arg.Value)}");
@@ -1880,7 +1942,7 @@ namespace Pingt
             WriteLineToOutputFile(value);
         }
 
-        private static void WriteStatusLine(string value, WaitHandle shutdownEvent)
+        private static void WriteStatusLine(Func<string> getText, WaitHandle shutdownEvent)
         {
             lock (s_consoleLock)
             {
@@ -1891,6 +1953,7 @@ namespace Pingt
 
                 ClearStatusLine();
 
+                string value = getText();
                 string visibleValue = value.Substring(0, Math.Min(value.Length, GetStatusLineMaxLength()));
 
                 Console.Write(visibleValue);

@@ -84,11 +84,17 @@
   <data name="ReplyTtl" xml:space="preserve">
     <value>TTL={0}</value>
   </data>
+  <data name="ReplySlow" xml:space="preserve">
+    <value>(langsam)</value>
+  </data>
   <data name="NoReplyFrom" xml:space="preserve">
     <value>Keine Antwort von {0}: seq={1} - {2}</value>
   </data>
   <data name="StatusLine" xml:space="preserve">
     <value>Läuft seit {0} - {1} gesendet, {2} verloren</value>
+  </data>
+  <data name="StatusLineWithSlow" xml:space="preserve">
+    <value>Läuft seit {0} - {1} gesendet, {2} verloren, {3} langsam</value>
   </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>Allgemeiner Fehler</value>
@@ -174,6 +180,9 @@
   <data name="ColumnLost" xml:space="preserve">
     <value>Verloren</value>
   </data>
+  <data name="ColumnSlow" xml:space="preserve">
+    <value>Langsam</value>
+  </data>
   <data name="ColumnRttMin" xml:space="preserve">
     <value>Min.</value>
   </data>
@@ -245,6 +254,9 @@
   </data>
   <data name="HelpSendBufferSize" xml:space="preserve">
     <value>Größe des Sendepuffers.</value>
+  </data>
+  <data name="HelpSlowThreshold" xml:space="preserve">
+    <value>Markiert Antworten, die länger als diese Zeit in Millisekunden dauern, als langsam.</value>
   </data>
   <data name="HelpEchoRequestCount" xml:space="preserve">
     <value>Anzahl der zu sendenden Echoanforderungen.</value>

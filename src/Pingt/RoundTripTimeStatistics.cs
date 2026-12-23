@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace Pingt
 {
@@ -7,16 +8,31 @@ namespace Pingt
     {
         private const int PercentileRank = 95;
 
+        private readonly int? _slowThreshold;
         private readonly List<long> _roundTripTimes = new List<long>();
         private long[] _sortedRoundTripTimes;
         private long _sum;
         private long _jitterSum;
+        private long _slowCount;
+
+        public RoundTripTimeStatistics(int? slowThreshold = null)
+        {
+            _slowThreshold = slowThreshold;
+        }
 
         public int Count
         {
             get
             {
                 return _roundTripTimes.Count;
+            }
+        }
+
+        public long? SlowCount
+        {
+            get
+            {
+                return _slowThreshold.HasValue ? Interlocked.Read(ref _slowCount) : null;
             }
         }
 
@@ -70,8 +86,18 @@ namespace Pingt
             }
         }
 
+        public bool IsSlow(long roundTripTime)
+        {
+            return _slowThreshold.HasValue && roundTripTime > _slowThreshold.Value;
+        }
+
         public void Add(long roundTripTime)
         {
+            if (IsSlow(roundTripTime))
+            {
+                Interlocked.Increment(ref _slowCount);
+            }
+
             if (Count > 0)
             {
                 _jitterSum += Math.Abs(roundTripTime - _roundTripTimes[Count - 1]);
