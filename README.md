@@ -123,6 +123,7 @@ printer   192.168.1.50     Unreachable        -    n/a    n/a       n/a    761/7
 -----------------------------------------------------------------------------------------------------
 ```
 
+- The title bar shows how many targets are OK, down and unreachable, here `2/1/1`.
 - The Lost column shows lost and sent requests, for example 3 of 761.
 - Ctrl+Break lists all outages of all targets so far, sorted by time, and continues. The end of a run shows the table
   with all targets and the list of outages.

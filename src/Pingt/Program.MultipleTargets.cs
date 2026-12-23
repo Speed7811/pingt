@@ -183,7 +183,7 @@ namespace Pingt
             List<PingTargetSnapshot> snapshots = targets.Select(target => target.GetSnapshot()).ToList();
             DateTime now = DateTime.UtcNow;
 
-            Console.Title = $"{AppName} - {TargetTable.GetSummaryText(snapshots)} - {GetDurationText(now.Subtract(startTime), false)}";
+            Console.Title = TargetTable.GetTitleText(snapshots, now.Subtract(startTime));
 
             screen?.Draw((width, height) => table.GetScreenLines(snapshots, startTime, now, width, height));
         }

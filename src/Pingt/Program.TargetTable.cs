@@ -117,11 +117,23 @@ namespace Pingt
                 return grid.GetLines();
             }
 
-            public static string GetSummaryText(IReadOnlyCollection<PingTargetSnapshot> targets)
+            public static string GetTitleText(IReadOnlyCollection<PingTargetSnapshot> targets, TimeSpan duration)
             {
-                int reachableCount = targets.Count(target => target.State == TargetState.Reachable);
-                int outageCount = targets.Count(target => target.State == TargetState.Outage);
-                int unreachableCount = targets.Count(target => target.State is TargetState.Unreachable or TargetState.HostNotFound);
+                (int reachableCount, int outageCount, int unreachableCount) = CountStates(targets);
+
+                return $"{AppName} - {reachableCount}/{outageCount}/{unreachableCount} - {GetDurationText(duration, false)}";
+            }
+
+            private static (int ReachableCount, int OutageCount, int UnreachableCount) CountStates(IReadOnlyCollection<PingTargetSnapshot> targets)
+            {
+                return (targets.Count(target => target.State == TargetState.Reachable),
+                        targets.Count(target => target.State == TargetState.Outage),
+                        targets.Count(target => target.State is TargetState.Unreachable or TargetState.HostNotFound));
+            }
+
+            private static string GetSummaryText(IReadOnlyCollection<PingTargetSnapshot> targets)
+            {
+                (int reachableCount, int outageCount, int unreachableCount) = CountStates(targets);
 
                 var parts = new List<string>();
                 parts.Add(string.Format(Strings.SummaryReachable, reachableCount));

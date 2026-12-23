@@ -30,6 +30,15 @@ namespace Pingt.Tests
         }
 
         [Fact]
+        public void ShowsReachableFailedAndUnreachableTargetsInTheTitle()
+        {
+            List<PingTargetSnapshot> targets = GetTargets().Select(target => target.GetSnapshot()).ToList();
+
+            Assert.Equal("Pingt - 2/1/1 - 00:12:41", Program.TargetTable.GetTitleText(targets, s_now.Subtract(s_startTime)));
+            Assert.Equal("Pingt - 2/0/0 - 00:12:41", Program.TargetTable.GetTitleText(targets.Take(2).ToList(), s_now.Subtract(s_startTime)));
+        }
+
+        [Fact]
         public void ColorsRowsByState()
         {
             List<ConsoleLine> lines = GetLines(GetTargets(), Width, Height);
