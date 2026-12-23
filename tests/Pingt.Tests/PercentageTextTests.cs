@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Pingt.Tests
 {
-    public class PercentageLossTextTests
+    public class PercentageTextTests
     {
         [Theory]
         [InlineData(0, 0, "0%")]
@@ -17,27 +17,27 @@ namespace Pingt.Tests
         [InlineData(1000, 999, "99.90%")]
         [InlineData(10000, 9999, "99.99%")]
         [InlineData(100000, 99999, ">99.99%")]
-        public void FormatsPercentageLoss(long countSend, long countLost, string expected)
+        public void FormatsPercentage(long totalCount, long count, string expected)
         {
-            Assert.Equal(expected, GetPercentageLossText("", countSend, countLost));
+            Assert.Equal(expected, GetPercentageText("", totalCount, count));
         }
 
         [Theory]
         [InlineData(3, 1, "33,33%")]
         [InlineData(100000, 1, "<0,01%")]
         [InlineData(100000, 99999, ">99,99%")]
-        public void UsesDecimalSeparatorOfCurrentCulture(long countSend, long countLost, string expected)
+        public void UsesDecimalSeparatorOfCurrentCulture(long totalCount, long count, string expected)
         {
-            Assert.Equal(expected, GetPercentageLossText("de-DE", countSend, countLost));
+            Assert.Equal(expected, GetPercentageText("de-DE", totalCount, count));
         }
 
-        private static string GetPercentageLossText(string cultureName, long countSend, long countLost)
+        private static string GetPercentageText(string cultureName, long totalCount, long count)
         {
             CultureInfo previousCulture = CultureInfo.CurrentCulture;
             try
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
-                return Program.GetPercentageLossText(countSend, countLost);
+                return Program.GetPercentageText(totalCount, count);
             }
             finally
             {

@@ -26,6 +26,40 @@ namespace Pingt.Tests
         }
 
         [Fact]
+        public void HasNoSlowCountWithoutThreshold()
+        {
+            var statistics = new RoundTripTimeStatistics();
+
+            statistics.Add(5000);
+
+            Assert.False(statistics.IsSlow(5000));
+            Assert.Null(statistics.SlowCount);
+        }
+
+        [Fact]
+        public void CountsRepliesAboveTheThresholdAsSlow()
+        {
+            var statistics = new RoundTripTimeStatistics(100);
+            Assert.Equal(0L, statistics.SlowCount);
+
+            statistics.Add(99);
+            statistics.Add(100);
+            statistics.Add(101);
+            statistics.Add(4000);
+
+            Assert.Equal(2L, statistics.SlowCount);
+        }
+
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(100, false)]
+        [InlineData(101, true)]
+        public void IsSlowOnlyAboveTheThreshold(long roundTripTime, bool expected)
+        {
+            Assert.Equal(expected, new RoundTripTimeStatistics(100).IsSlow(roundTripTime));
+        }
+
+        [Fact]
         public void HasNoValuesWithoutReplies()
         {
             var statistics = new RoundTripTimeStatistics();

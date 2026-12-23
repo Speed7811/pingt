@@ -90,6 +90,9 @@
   <data name="StatusLine" xml:space="preserve">
     <value>Running for {0} - {1} sent, {2} lost</value>
   </data>
+  <data name="StatusLineWithSlow" xml:space="preserve">
+    <value>Running for {0} - {1} sent, {2} lost, {3} slow</value>
+  </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>General failure</value>
   </data>
@@ -174,6 +177,9 @@
   <data name="ColumnLost" xml:space="preserve">
     <value>Lost</value>
   </data>
+  <data name="ColumnSlow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
   <data name="ColumnRttMin" xml:space="preserve">
     <value>Min.</value>
   </data>
@@ -245,6 +251,9 @@
   </data>
   <data name="HelpSendBufferSize" xml:space="preserve">
     <value>Send buffer size.</value>
+  </data>
+  <data name="HelpSlowThreshold" xml:space="preserve">
+    <value>Mark replies that take longer than this time in milliseconds as slow.</value>
   </data>
   <data name="HelpEchoRequestCount" xml:space="preserve">
     <value>Number of echo requests to send.</value>
