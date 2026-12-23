@@ -16,8 +16,7 @@ namespace Pingt
             private const int AddressWidth = 15;
             private const int RoundTripTimeWidth = 5;
             private const int AverageWidth = 8;
-            private const int CountWidth = 5;
-            private const int LostWidth = 13;
+            private const int LostWidth = 19;
             private const int SlowWidth = 11;
 
             private static readonly Func<string>[] s_columnsToHide =
@@ -27,7 +26,6 @@ namespace Pingt
                 () => Strings.ColumnRttMax,
                 () => Strings.ColumnRttAverage,
                 () => Strings.ColumnOutages,
-                () => Strings.ColumnSent,
                 () => Strings.ColumnSlow
             };
 
@@ -188,7 +186,6 @@ namespace Pingt
                 yield return Strings.ColumnRttMin;
                 yield return Strings.ColumnRttMax;
                 yield return Strings.ColumnRttAverage;
-                yield return Strings.ColumnSent;
                 yield return Strings.ColumnLost;
 
                 if (targets.Any(target => target.SlowCount.HasValue))
@@ -218,7 +215,6 @@ namespace Pingt
                     { Strings.ColumnRttMin, RoundTripTimeWidth },
                     { Strings.ColumnRttMax, RoundTripTimeWidth },
                     { Strings.ColumnRttAverage, AverageWidth },
-                    { Strings.ColumnSent, CountWidth },
                     { Strings.ColumnLost, LostWidth },
                     { Strings.ColumnSlow, SlowWidth }
                 };
@@ -297,8 +293,7 @@ namespace Pingt
                     new ConsoleGrid.RowColumnValue(Strings.ColumnRttMin, GetRoundTripTimeText(target.Minimum)),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnRttMax, GetRoundTripTimeText(target.Maximum)),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnRttAverage, GetRoundTripTimeText(target.Average)),
-                    new ConsoleGrid.RowColumnValue(Strings.ColumnSent, target.SentCount.ToString()),
-                    new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{target.LostCount} ({GetPercentageText(target.SentCount, target.LostCount)})"),
+                    new ConsoleGrid.RowColumnValue(Strings.ColumnLost, $"{target.LostCount}/{target.SentCount} ({GetPercentageText(target.SentCount, target.LostCount)})"),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnSlow, $"{target.SlowCount} ({GetPercentageText(target.ReceivedCount, target.SlowCount.GetValueOrDefault())})"),
                     new ConsoleGrid.RowColumnValue(Strings.ColumnOutages, target.OutageCount.ToString())
                 };

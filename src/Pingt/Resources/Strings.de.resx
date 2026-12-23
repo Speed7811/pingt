@@ -124,13 +124,13 @@
     <value>Langsam</value>
   </data>
   <data name="TargetOutage" xml:space="preserve">
-    <value>Ausfall seit {0}</value>
+    <value>Ausfall {0}</value>
   </data>
   <data name="TargetUnreachable" xml:space="preserve">
     <value>Nicht erreichbar</value>
   </data>
   <data name="TargetHostNotFound" xml:space="preserve">
-    <value>Host nicht gefunden</value>
+    <value>Unbekannter Host</value>
   </data>
   <data name="StatusChangeOutage" xml:space="preserve">
     <value>Ausfall</value>

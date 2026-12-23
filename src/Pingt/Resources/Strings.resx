@@ -124,13 +124,13 @@
     <value>Slow</value>
   </data>
   <data name="TargetOutage" xml:space="preserve">
-    <value>Down for {0}</value>
+    <value>Down {0}</value>
   </data>
   <data name="TargetUnreachable" xml:space="preserve">
     <value>Unreachable</value>
   </data>
   <data name="TargetHostNotFound" xml:space="preserve">
-    <value>Host not found</value>
+    <value>Unknown host</value>
   </data>
   <data name="StatusChangeOutage" xml:space="preserve">
     <value>Down</value>

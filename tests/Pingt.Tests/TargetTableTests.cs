@@ -17,15 +17,15 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar                Strg+Untbr: Ausfälle, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar       Strg+Untbr: Ausfälle, Strg+C: Beenden",
                 "",
-                "Ziel      Adresse          Status                  Zeit   Min.   Max.    Mittel  Gesendet       Verloren  Ausfälle",
-                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
-                "router    192.168.1.1      OK                       2ms    2ms    2ms       2ms         1         0 (0%)         0",
-                "server01  192.168.1.21     OK                       4ms    2ms    4ms       3ms         3     1 (33,33%)         1",
-                "server02  192.168.1.22     Ausfall seit 00:00:14      -    2ms    2ms       2ms         2     1 (50,00%)         1",
-                "drucker   192.168.1.50     Nicht erreichbar           -    n/a    n/a       n/a         1    1 (100,00%)         1",
-                "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
+                "Ziel      Adresse          Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle",
+                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
+                "router    192.168.1.1      OK                  2ms    2ms    2ms       2ms             0/1 (0%)         0",
+                "server01  192.168.1.21     OK                  4ms    2ms    4ms       3ms         1/3 (33,33%)         1",
+                "server02  192.168.1.22     Ausfall 00:00:14      -    2ms    2ms       2ms         1/2 (50,00%)         1",
+                "drucker   192.168.1.50     Nicht erreichbar      -    n/a    n/a       n/a        1/1 (100,00%)         1",
+                "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――"
             }, GetTexts(GetTargets(), Width, Height));
         }
 
@@ -45,7 +45,7 @@ namespace Pingt.Tests
 
             ConsoleLine line = GetLines(new[] { target }, Width, Height)[5];
 
-            Assert.Matches("^router  Langsam  +148ms  148ms  148ms     148ms         1         0 \\(0%\\)  1 \\(100,00%\\)         0$", line.Text);
+            Assert.Matches("^router  192\\.168\\.1\\.1      Langsam           148ms  148ms  148ms     148ms             0/1 \\(0%\\)  1 \\(100,00%\\)         0$", line.Text);
             Assert.Equal(ConsoleColor.Cyan, line.Color);
         }
 
@@ -118,6 +118,19 @@ namespace Pingt.Tests
         }
 
         [Fact]
+        public void FitsTheLongestIPv6AddressIntoANormalWindow()
+        {
+            const string Address = "2001:1db8:1234:5678:9abc:def0:1234:5678";
+            PingTarget target = CreateTarget(Address, Address);
+
+            List<string> texts = GetTexts(new[] { target }, Width, Height);
+
+            Assert.Equal(Width, texts[3].Length);
+            Assert.Contains("Min.", texts[3]);
+            Assert.StartsWith(Address, texts[5]);
+        }
+
+        [Fact]
         public void HidesTheAddressWhenItEqualsTheName()
         {
             PingTarget[] targets = { CreateTarget("192.168.1.1", "192.168.1.1"), CreateTarget("192.168.1.2", "192.168.1.2") };
@@ -126,9 +139,9 @@ namespace Pingt.Tests
         }
 
         [Theory]
-        [InlineData(111, "Ziel      Status                  Zeit   Min.   Max.    Mittel  Gesendet       Verloren  Ausfälle")]
-        [InlineData(80, "Ziel      Status                  Zeit  Gesendet       Verloren  Ausfälle")]
-        [InlineData(60, "Ziel      Status                  Zeit       Verloren")]
+        [InlineData(88, "Ziel      Status             Zeit   Min.   Max.    Mittel             Verloren  Ausfälle")]
+        [InlineData(74, "Ziel      Status             Zeit    Mittel             Verloren  Ausfälle")]
+        [InlineData(54, "Ziel      Status             Zeit             Verloren")]
         public void HidesColumnsInANarrowWindow(int width, string expectedHeader)
         {
             List<string> texts = GetTexts(GetTargets(), width, Height);
