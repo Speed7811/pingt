@@ -87,6 +87,9 @@
   <data name="NoReplyFrom" xml:space="preserve">
     <value>No reply from {0}: seq={1} - {2}</value>
   </data>
+  <data name="StatusLine" xml:space="preserve">
+    <value>Running for {0} - {1} sent, {2} lost</value>
+  </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>General failure</value>
   </data>
@@ -248,6 +251,9 @@
   </data>
   <data name="HelpOutputFile" xml:space="preserve">
     <value>Write the output to a file. Caution: An existing file is overwritten without prompting.</value>
+  </data>
+  <data name="HelpStatusChangesOnly" xml:space="preserve">
+    <value>Show only the start and end of outages.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
     <value>Timeout in milliseconds to wait for each reply.</value>

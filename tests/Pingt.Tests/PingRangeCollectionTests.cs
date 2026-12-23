@@ -54,5 +54,18 @@ namespace Pingt.Tests
             Assert.Equal(ranges[1].EndDate.Value, ranges[2].StartDate);
             Assert.Null(ranges[2].EndDate);
         }
+
+        [Fact]
+        public void ReportsOnlyTheFirstReplyOfARangeAsNewRange()
+        {
+            var pingRanges = new PingRangeCollection(DateTime.UtcNow);
+
+            Assert.True(pingRanges.IncCount(RangeType.Success));
+            Assert.False(pingRanges.IncCount(RangeType.Success));
+            Assert.True(pingRanges.IncCount(RangeType.Failed));
+            Assert.False(pingRanges.IncCount(RangeType.Failed));
+            Assert.True(pingRanges.IncCount(RangeType.Success));
+            Assert.False(pingRanges.IncCount(RangeType.Success));
+        }
     }
 }
