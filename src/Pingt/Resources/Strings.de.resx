@@ -111,6 +111,9 @@
   <data name="MoreTargets" xml:space="preserve">
     <value>+ {0} weitere</value>
   </data>
+  <data name="ScrollPosition" xml:space="preserve">
+    <value>Ziele {0}-{1} von {2} (Pfeiltasten, Bild auf/ab)</value>
+  </data>
   <data name="HiddenTargets" xml:space="preserve">
     <value>+ {0} nicht erreichbar (ausgeblendet)</value>
   </data>
@@ -363,6 +366,9 @@
   <data name="KeyCtrlC" xml:space="preserve">
     <value>Strg+C</value>
   </data>
+  <data name="KeyArrows" xml:space="preserve">
+    <value>Pfeiltasten</value>
+  </data>
   <data name="HelpShowStatistics" xml:space="preserve">
     <value>Zeigt die Statistik an und pingt weiter.</value>
   </data>
@@ -371,5 +377,8 @@
   </data>
   <data name="HelpToggleUnreachableTargets" xml:space="preserve">
     <value>Blendet bei mehreren Zielen die nicht erreichbaren aus und wieder ein.</value>
+  </data>
+  <data name="HelpScroll" xml:space="preserve">
+    <value>Blättert in der Tabelle mit mehreren Zielen, ebenso Bild auf, Bild ab, Pos1 und Ende.</value>
   </data>
 </root>

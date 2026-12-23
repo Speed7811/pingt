@@ -38,12 +38,44 @@ namespace Pingt
             private readonly HashSet<string> _hiddenColumns = new HashSet<string>();
             private int _width = int.MaxValue;
             private bool _hidesUnreachableTargets;
+            private int _firstRowIndex;
+            private int _maxFirstRowIndex;
+            private int _pageRowCount;
 
             public bool AcceptsKeys { get; init; }
 
-            public void ToggleUnreachableTargets()
+            public void HandleKey(ConsoleKey key)
             {
-                _hidesUnreachableTargets = !_hidesUnreachableTargets;
+                switch (key)
+                {
+                    case ToggleUnreachableTargetsKey:
+                        _hidesUnreachableTargets = !_hidesUnreachableTargets;
+                        ScrollTo(0);
+                        break;
+                    case ConsoleKey.UpArrow:
+                        ScrollTo(_firstRowIndex - 1);
+                        break;
+                    case ConsoleKey.DownArrow:
+                        ScrollTo(_firstRowIndex + 1);
+                        break;
+                    case ConsoleKey.PageUp:
+                        ScrollTo(_firstRowIndex - _pageRowCount);
+                        break;
+                    case ConsoleKey.PageDown:
+                        ScrollTo(_firstRowIndex + _pageRowCount);
+                        break;
+                    case ConsoleKey.Home:
+                        ScrollTo(0);
+                        break;
+                    case ConsoleKey.End:
+                        ScrollTo(_maxFirstRowIndex);
+                        break;
+                }
+            }
+
+            private void ScrollTo(int rowIndex)
+            {
+                _firstRowIndex = Math.Clamp(rowIndex, 0, _maxFirstRowIndex);
             }
 
             public bool IsHidden(PingTargetSnapshot target)
@@ -55,15 +87,17 @@ namespace Pingt
             {
                 List<PingTargetSnapshot> visibleTargets = targets.Where(target => !IsHidden(target)).ToList();
                 int hiddenCount = targets.Count - visibleTargets.Count;
-                int moreCount = 0;
+                int targetCount = visibleTargets.Count;
                 int maxRowCount = Math.Max(height - FixedLineCount - (hiddenCount > 0 ? 1 : 0), 1);
+                bool isScrollable = targetCount > maxRowCount;
 
-                if (visibleTargets.Count > maxRowCount)
+                _pageRowCount = isScrollable ? Math.Max(maxRowCount - 1, 1) : targetCount;
+                _maxFirstRowIndex = targetCount - _pageRowCount;
+                ScrollTo(_firstRowIndex);
+
+                if (isScrollable)
                 {
-                    int rowCount = Math.Max(maxRowCount - 1, 1);
-
-                    moreCount = visibleTargets.Count - rowCount;
-                    visibleTargets = visibleTargets.OrderBy(GetSeverity).Take(rowCount).ToList();
+                    visibleTargets = visibleTargets.OrderBy(GetSortRank).Skip(_firstRowIndex).Take(_pageRowCount).ToList();
                 }
 
                 if (width != _width)
@@ -78,9 +112,13 @@ namespace Pingt
 
                 List<ConsoleLine> tableLines = GetTableLines(GetColumnNames(targets), visibleTargets, now, true, _columnWidths, _hiddenColumns);
 
-                if (moreCount > 0)
+                if (isScrollable)
                 {
-                    tableLines.Insert(tableLines.Count - 1, new ConsoleLine(string.Format(Strings.MoreTargets, moreCount), null));
+                    string positionText = AcceptsKeys
+                        ? string.Format(Strings.ScrollPosition, _firstRowIndex + 1, _firstRowIndex + _pageRowCount, targetCount)
+                        : string.Format(Strings.MoreTargets, targetCount - _pageRowCount);
+
+                    tableLines.Insert(tableLines.Count - 1, new ConsoleLine(positionText, null));
                 }
 
                 InsertHiddenTargetsLine(tableLines, hiddenCount);
@@ -408,7 +446,7 @@ namespace Pingt
                 }
             }
 
-            private static int GetSeverity(PingTargetSnapshot target)
+            private static int GetSortRank(PingTargetSnapshot target)
             {
                 switch (target.State)
                 {
@@ -416,9 +454,9 @@ namespace Pingt
                         return 0;
                     case TargetState.Unreachable:
                     case TargetState.HostNotFound:
-                        return 1;
+                        return 2;
                     default:
-                        return target.IsSlow ? 2 : 3;
+                        return 1;
                 }
             }
 

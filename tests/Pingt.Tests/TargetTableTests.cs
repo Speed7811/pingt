@@ -184,14 +184,53 @@ namespace Pingt.Tests
         }
 
         [Fact]
-        public void ShowsProblemsFirstWhenNotEveryTargetFits()
+        public void ShowsOutagesFirstAndUnreachableTargetsLastWhenNotEveryTargetFits()
         {
-            List<string> texts = GetTexts(GetTargets(), Width, 9);
+            PingTarget[] targets = GetTargets().Reverse().ToArray();
 
+            Assert.Equal(new[] { "drucker", "server02", "server01", "router" }, GetFirstWords(GetTexts(targets, Width, 10).Skip(5).Take(4)));
+
+            List<string> texts = GetTexts(targets, Width, 9);
             Assert.Equal(9, texts.Count);
-            Assert.Contains("server02", texts[5]);
-            Assert.Contains("drucker", texts[6]);
+            Assert.Equal(new[] { "server02", "server01" }, GetFirstWords(texts.Skip(5).Take(2)));
             Assert.Equal("+ 2 weitere", texts[7]);
+        }
+
+        [Fact]
+        public void ScrollsWithTheKeyboard()
+        {
+            const int LowHeight = 10;
+            var table = new Program.TargetTable { AcceptsKeys = true };
+            List<PingTargetSnapshot> targets = Enumerable.Range(1, 10).Select(index => CreateTarget($"host{index:00}", $"192.168.1.{index}").GetSnapshot()).ToList();
+            List<string> GetScreenTexts(int height = LowHeight) => table.GetScreenLines(targets, s_startTime, s_now, Width, height).Select(line => line.Text).ToList();
+
+            void AssertPosition(int first, int last)
+            {
+                List<string> texts = GetScreenTexts();
+                Assert.Equal(LowHeight, texts.Count);
+                Assert.Equal(Enumerable.Range(first, last - first + 1).Select(index => $"host{index:00}"), GetFirstWords(texts.Skip(5).Take(3)));
+                Assert.Equal($"Ziele {first}-{last} von 10 (Pfeiltasten, Bild auf/ab)", texts[8]);
+            }
+
+            AssertPosition(1, 3);
+
+            foreach ((ConsoleKey key, int first) in new[]
+            {
+                (ConsoleKey.UpArrow, 1), (ConsoleKey.DownArrow, 2), (ConsoleKey.PageDown, 5), (ConsoleKey.PageDown, 8), (ConsoleKey.PageDown, 8), (ConsoleKey.DownArrow, 8),
+                (ConsoleKey.UpArrow, 7), (ConsoleKey.PageUp, 4), (ConsoleKey.Home, 1), (ConsoleKey.End, 8), (ConsoleKey.X, 8)
+            })
+            {
+                table.HandleKey(key);
+                AssertPosition(first, first + 2);
+            }
+
+            Assert.Equal(new[] { "host01", "host10" }, GetFirstWords(new[] { GetScreenTexts(Height)[5], GetScreenTexts(Height)[14] }));
+            AssertPosition(1, 3);
+        }
+
+        private static IEnumerable<string> GetFirstWords(IEnumerable<string> texts)
+        {
+            return texts.Select(text => text.Split(' ')[0]);
         }
 
         [Theory]
@@ -276,7 +315,7 @@ namespace Pingt.Tests
             Assert.EndsWith("  H: Ausblenden", texts[1]);
             Assert.Equal(texts[3].Length, texts[1].Length);
 
-            table.ToggleUnreachableTargets();
+            table.HandleKey(ConsoleKey.H);
             List<string> remainingTexts = GetScreenTexts();
             Assert.Equal(10, remainingTexts.Count);
             Assert.Contains("2 OK, 1 ausgefallen, 2 nicht erreichbar", remainingTexts[1]);
@@ -288,10 +327,10 @@ namespace Pingt.Tests
             List<string> lowWindowTexts = GetScreenTexts(9);
             Assert.Equal(9, lowWindowTexts.Count);
             Assert.Contains("server02", lowWindowTexts[5]);
-            Assert.Equal("+ 2 weitere", lowWindowTexts[6]);
+            Assert.Equal("Ziele 1-1 von 3 (Pfeiltasten, Bild auf/ab)", lowWindowTexts[6]);
             Assert.Equal("+ 2 nicht erreichbar (ausgeblendet)", lowWindowTexts[7]);
 
-            table.ToggleUnreachableTargets();
+            table.HandleKey(ConsoleKey.H);
             Assert.Equal(texts, GetScreenTexts());
         }
 
@@ -303,7 +342,7 @@ namespace Pingt.Tests
             PingTarget printer = CreateTarget("drucker", "192.168.1.50");
             router.AddReply(1, s_startTime);
             printer.AddLoss("Zeitüberschreitung", s_startTime.AddSeconds(4), s_startTime.AddSeconds(4));
-            table.ToggleUnreachableTargets();
+            table.HandleKey(ConsoleKey.H);
 
             List<string> GetRows() => table.GetScreenLines(new[] { printer.GetSnapshot(), router.GetSnapshot() }, s_startTime, s_now, Width, Height).Skip(5).Select(line => line.Text.Split(' ')[0]).ToList();
 

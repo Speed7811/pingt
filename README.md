@@ -107,6 +107,7 @@ given twice is pinged once.
 | Ctrl+Break | Show statistics and continue. With several targets, only the outages. |
 | Ctrl+C | Stop pinging. |
 | H | With several targets, hide or show the unreachable ones. |
+| Arrow keys, Page Up, Page Down, Home, End | Scroll the table of several targets if not all of them fit into the window. |
 
 ### Several targets
 
@@ -135,8 +136,9 @@ server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms    4ms    
 - `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
 - Median, 95% and Jitter have the same meaning as in the [statistics](#statistics). They appear as soon as the window
   is wide enough, the median last.
-- If the window is too small, targets with problems come first and the rest is only counted. In a narrow window,
-  the addresses and less important columns are hidden.
+- If the window is too low for all targets, those that are down come first, then those that reply and the unreachable
+  ones last. The arrow keys, Page Up, Page Down, Home and End scroll through them.
+- In a narrow window, the addresses and less important columns are hidden.
 - `-m` adds the Slow column and shows slow targets with the status Slow in cyan. `-q` has no effect.
 - If the output is redirected to a file, Pingt writes the status changes line by line instead of the table.
 

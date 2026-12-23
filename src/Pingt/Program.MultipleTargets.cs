@@ -24,7 +24,7 @@ namespace Pingt
             Finished = 1,
             PrintStatistics = 2,
             StatusChange = 3,
-            ToggleUnreachableTargets = 4
+            KeyPressed = 4
         }
 
         private static void PingMultipleTargets(IReadOnlyList<string> hosts, ArgumentCollection args, PingSettings settings)
@@ -38,7 +38,8 @@ namespace Pingt
             var shutdownEvent = new ManualResetEvent(false);
             var printStatisticsEvent = new AutoResetEvent(false);
             var statusChangeEvent = new AutoResetEvent(false);
-            var toggleUnreachableTargetsEvent = new AutoResetEvent(false);
+            var keyPressedEvent = new AutoResetEvent(false);
+            var pressedKeys = new ConcurrentQueue<ConsoleKey>();
 
             HandleCancelKeys(shutdownEvent, printStatisticsEvent);
 
@@ -62,11 +63,11 @@ namespace Pingt
             waitHandles[(int)MultipleTargetsWaitHandleIndex.Finished] = ((IAsyncResult)pingTask).AsyncWaitHandle;
             waitHandles[(int)MultipleTargetsWaitHandleIndex.PrintStatistics] = printStatisticsEvent;
             waitHandles[(int)MultipleTargetsWaitHandleIndex.StatusChange] = statusChangeEvent;
-            waitHandles[(int)MultipleTargetsWaitHandleIndex.ToggleUnreachableTargets] = toggleUnreachableTargetsEvent;
+            waitHandles[(int)MultipleTargetsWaitHandleIndex.KeyPressed] = keyPressedEvent;
 
             if (table.AcceptsKeys)
             {
-                _ = WatchKeysAsync(toggleUnreachableTargetsEvent, cancellation.Token);
+                _ = WatchKeysAsync(pressedKeys, keyPressedEvent, cancellation.Token);
             }
 
             bool isFinished = false;
@@ -89,9 +90,13 @@ namespace Pingt
                         PrintOutages(targets, startTime, table);
                         break;
 
-                    case (int)MultipleTargetsWaitHandleIndex.ToggleUnreachableTargets:
+                    case (int)MultipleTargetsWaitHandleIndex.KeyPressed:
 
-                        table.ToggleUnreachableTargets();
+                        while (pressedKeys.TryDequeue(out ConsoleKey key))
+                        {
+                            table.HandleKey(key);
+                        }
+
                         break;
                 }
             }
@@ -113,16 +118,14 @@ namespace Pingt
             return Math.Min(targetIndex * PingPauseTime / targetCount, targetIndex * MaxStartInterval);
         }
 
-        private static async Task WatchKeysAsync(EventWaitHandle toggleUnreachableTargetsEvent, CancellationToken cancellationToken)
+        private static async Task WatchKeysAsync(ConcurrentQueue<ConsoleKey> pressedKeys, EventWaitHandle keyPressedEvent, CancellationToken cancellationToken)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
                 while (Console.KeyAvailable)
                 {
-                    if (Console.ReadKey(true).Key == ToggleUnreachableTargetsKey)
-                    {
-                        toggleUnreachableTargetsEvent.Set();
-                    }
+                    pressedKeys.Enqueue(Console.ReadKey(true).Key);
+                    keyPressedEvent.Set();
                 }
 
                 await Task.Delay(KeyCheckInterval, CancellationToken.None);

@@ -111,6 +111,9 @@
   <data name="MoreTargets" xml:space="preserve">
     <value>+ {0} more</value>
   </data>
+  <data name="ScrollPosition" xml:space="preserve">
+    <value>Targets {0}-{1} of {2} (arrow keys, Page Up/Down)</value>
+  </data>
   <data name="HiddenTargets" xml:space="preserve">
     <value>+ {0} unreachable (hidden)</value>
   </data>
@@ -363,6 +366,9 @@
   <data name="KeyCtrlC" xml:space="preserve">
     <value>Ctrl+C</value>
   </data>
+  <data name="KeyArrows" xml:space="preserve">
+    <value>Arrow keys</value>
+  </data>
   <data name="HelpShowStatistics" xml:space="preserve">
     <value>Show statistics and continue.</value>
   </data>
@@ -371,5 +377,8 @@
   </data>
   <data name="HelpToggleUnreachableTargets" xml:space="preserve">
     <value>With several targets, hide or show the unreachable ones.</value>
+  </data>
+  <data name="HelpScroll" xml:space="preserve">
+    <value>Scroll the table of several targets, as do Page Up, Page Down, Home and End.</value>
   </data>
 </root>
