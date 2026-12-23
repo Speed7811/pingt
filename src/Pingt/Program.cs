@@ -103,6 +103,9 @@ namespace Pingt
 
         private static StreamWriter s_outputFile;
 
+        private static readonly object s_consoleLock = new object();
+        private static int s_statusLineLength;
+
         public static void Main()
         {
             Encoding outputEncoding;
@@ -260,6 +263,7 @@ namespace Pingt
                     int pingCount = 0;
                     var pingRanges = new PingRangeCollection(pingStartTime);
                     bool statusChangesOnly = args.IsSet(ArgumentType.StatusChangesOnly);
+                    bool showStatusLine = statusChangesOnly && !Console.IsOutputRedirected;
 
                     var shutdownEvent = new ManualResetEvent(false);
                     var printStatisticsEvent = new AutoResetEvent(false);
@@ -295,7 +299,14 @@ namespace Pingt
                                 currentCountReceived = Interlocked.Read(ref countReceived);
                                 currentCountLost = Interlocked.Read(ref countLost);
 
-                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageLossText(currentCountSend, currentCountLost)}) - {GetDurationText(DateTime.UtcNow.Subtract(pingStartTime), false)}";
+                                TimeSpan currentDuration = DateTime.UtcNow.Subtract(pingStartTime);
+
+                                Console.Title = $"{AppName} {destination} - {currentCountSend}/{currentCountReceived}/{currentCountLost} ({GetPercentageLossText(currentCountSend, currentCountLost)}) - {GetDurationText(currentDuration, false)}";
+
+                                if (showStatusLine)
+                                {
+                                    WriteStatusLine(GetStatusLineText(currentDuration, currentCountSend, currentCountLost), shutdownEvent);
+                                }
                             }
                             finally
                             {
@@ -1284,7 +1295,12 @@ namespace Pingt
 
         internal static string GetOutageText(PingRange outage)
         {
-            return string.Format(Strings.OutageEnded, GetDurationText(outage.EndDate.Value.Subtract(outage.StartDate)), outage.Count);
+            return string.Format(Strings.OutageEnded, GetDurationText(outage.EndDate.Value.Subtract(outage.StartDate)));
+        }
+
+        internal static string GetStatusLineText(TimeSpan duration, long countSend, long countLost)
+        {
+            return string.Format(Strings.StatusLine, GetDurationText(duration, false), countSend, countLost);
         }
 
         private static void PrintFatalExceptionAndExit(Exception ex)
@@ -1852,21 +1868,61 @@ namespace Pingt
 
         private static void WriteLineWithColor(string value, ConsoleColor? consoleColor)
         {
-            if (consoleColor == null)
+            lock (s_consoleLock)
             {
-                Console.ResetColor();
-                Console.WriteLine(value);
-                Console.Out.Flush();
-            }
-            else
-            {
-                Console.ForegroundColor = consoleColor.Value;
-                Console.WriteLine(value);
-                Console.Out.Flush();
-                Console.ResetColor();
+                ClearStatusLine();
+
+                if (consoleColor == null)
+                {
+                    Console.ResetColor();
+                    Console.WriteLine(value);
+                    Console.Out.Flush();
+                }
+                else
+                {
+                    Console.ForegroundColor = consoleColor.Value;
+                    Console.WriteLine(value);
+                    Console.Out.Flush();
+                    Console.ResetColor();
+                }
             }
 
             WriteLineToOutputFile(value);
+        }
+
+        private static void WriteStatusLine(string value, WaitHandle shutdownEvent)
+        {
+            lock (s_consoleLock)
+            {
+                if (shutdownEvent.WaitOne(0))
+                {
+                    return;
+                }
+
+                ClearStatusLine();
+
+                string visibleValue = value.Substring(0, Math.Min(value.Length, GetStatusLineMaxLength()));
+
+                Console.Write(visibleValue);
+                Console.Out.Flush();
+
+                s_statusLineLength = visibleValue.Length;
+            }
+        }
+
+        private static void ClearStatusLine()
+        {
+            if (s_statusLineLength > 0)
+            {
+                Console.Write("\r" + new string(' ', Math.Min(s_statusLineLength, GetStatusLineMaxLength())) + "\r");
+
+                s_statusLineLength = 0;
+            }
+        }
+
+        private static int GetStatusLineMaxLength()
+        {
+            return Math.Max(Console.WindowWidth - 1, 0);
         }
 
         private static void WriteToOutputFile(string value)

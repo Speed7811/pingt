@@ -127,7 +127,7 @@ the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 |---|---|
 | `pingt server01` | Runs continuously with timestamps until you press Ctrl+C. |
 | `pingt -o C:\Logs\router.txt 192.168.1.1` | Also writes a log to the file. |
-| `pingt -q server01` | Shows the first reply, then only the start and end of each outage with duration and lost requests. |
+| `pingt -q server01` | Shows the first reply, then only the start and end of each outage with its duration. A line at the bottom counts the runtime, sent and lost requests. |
 | `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
 | `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02, each target in its own tab. |

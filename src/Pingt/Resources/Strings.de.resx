@@ -88,7 +88,10 @@
     <value>Keine Antwort von {0}: seq={1} - {2}</value>
   </data>
   <data name="OutageEnded" xml:space="preserve">
-    <value>- Ausfall {0}, {1} verloren</value>
+    <value>- Ausfall {0}</value>
+  </data>
+  <data name="StatusLine" xml:space="preserve">
+    <value>Läuft seit {0} - {1} gesendet, {2} verloren</value>
   </data>
   <data name="StatusGeneralFailure" xml:space="preserve">
     <value>Allgemeiner Fehler</value>
