@@ -253,7 +253,7 @@
     <value>Write the output to a file. Caution: An existing file is overwritten without prompting.</value>
   </data>
   <data name="HelpStatusChangesOnly" xml:space="preserve">
-    <value>Show only the start and end of outages.</value>
+    <value>Compact output: Shows only when the target fails or replies again.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
     <value>Timeout in milliseconds to wait for each reply.</value>
