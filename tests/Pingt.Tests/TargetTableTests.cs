@@ -17,7 +17,7 @@ namespace Pingt.Tests
             Assert.Equal(new[]
             {
                 "",
-                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar               Strg+Untbr: Statistik, Strg+C: Beenden",
+                "Läuft seit 00:12:41 - 2 OK, 1 ausgefallen, 1 nicht erreichbar                Strg+Untbr: Ausfälle, Strg+C: Beenden",
                 "",
                 "Ziel      Adresse          Status                  Zeit   Min.   Max.    Mittel  Gesendet       Verloren  Ausfälle",
                 "――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――",
@@ -99,7 +99,7 @@ namespace Pingt.Tests
             var table = new Program.TargetTable();
             List<PingTargetSnapshot> targets = GetTargets().Select(target => target.GetSnapshot()).ToList();
 
-            string header = table.GetScreenLines(targets, Array.Empty<StatusChange>(), s_startTime, s_now, width, Height)[3].Text;
+            string header = table.GetScreenLines(targets, s_startTime, s_now, width, Height)[3].Text;
 
             Assert.Equal(header, table.GetTableLines(targets, s_now)[0].Text);
         }
@@ -110,7 +110,7 @@ namespace Pingt.Tests
             var table = new Program.TargetTable();
             PingTargetSnapshot[] targets = { CreateTarget("sql-cluster-node02.department.company.local", "192.168.1.1").GetSnapshot() };
 
-            table.GetScreenLines(targets, Array.Empty<StatusChange>(), s_startTime, s_now, Width, Height);
+            table.GetScreenLines(targets, s_startTime, s_now, Width, Height);
 
             List<ConsoleLine> lines = table.GetTableLines(targets, s_now);
             Assert.StartsWith("sql-cluster-node02.department.company.local  ", lines[2].Text);
@@ -156,20 +156,6 @@ namespace Pingt.Tests
         {
             Assert.True(GetLines(GetTargets(), 20, height).Count <= height);
             Assert.All(GetLines(GetTargets(), 20, height), line => Assert.True(line.Text.Length <= 20));
-        }
-
-        [Fact]
-        public void ShowsTheNewestStatusChangesInTheRemainingSpace()
-        {
-            StatusChange[] statusChanges = Enumerable.Range(1, 20).Select(second => new StatusChange(s_startTime.AddSeconds(second), $"host{second:00}", TargetState.HostNotFound, null, null)).ToArray();
-
-            List<string> texts = GetTexts(GetTargets(), Width, 15, statusChanges);
-
-            Assert.Equal(15, texts.Count);
-            Assert.Equal("Statuswechsel:", texts[11]);
-            Assert.EndsWith("host20: Host nicht gefunden", texts[12]);
-            Assert.EndsWith("host18: Host nicht gefunden", texts[14]);
-            Assert.Equal(22, GetTexts(GetTargets(), Width, 50, statusChanges).Count);
         }
 
         [Fact]
@@ -222,7 +208,7 @@ namespace Pingt.Tests
 
         private static string GetHeader(Program.TargetTable table, PingTarget target, DateTime now)
         {
-            return table.GetScreenLines(new[] { target.GetSnapshot() }, Array.Empty<StatusChange>(), s_startTime, now, Width, Height)[3].Text;
+            return table.GetScreenLines(new[] { target.GetSnapshot() }, s_startTime, now, Width, Height)[3].Text;
         }
 
         private static string GetText(StatusChange statusChange)
@@ -230,14 +216,14 @@ namespace Pingt.Tests
             return Program.TargetTable.GetStatusChangeLine(statusChange).Text;
         }
 
-        private static List<string> GetTexts(IEnumerable<PingTarget> targets, int width, int height, params StatusChange[] statusChanges)
+        private static List<string> GetTexts(IEnumerable<PingTarget> targets, int width, int height)
         {
-            return GetLines(targets, width, height, statusChanges).Select(line => line.Text).ToList();
+            return GetLines(targets, width, height).Select(line => line.Text).ToList();
         }
 
-        private static List<ConsoleLine> GetLines(IEnumerable<PingTarget> targets, int width, int height, params StatusChange[] statusChanges)
+        private static List<ConsoleLine> GetLines(IEnumerable<PingTarget> targets, int width, int height)
         {
-            return new Program.TargetTable().GetScreenLines(targets.Select(target => target.GetSnapshot()).ToList(), statusChanges, s_startTime, s_now, width, height);
+            return new Program.TargetTable().GetScreenLines(targets.Select(target => target.GetSnapshot()).ToList(), s_startTime, s_now, width, height);
         }
 
         private static PingTarget[] GetTargets()

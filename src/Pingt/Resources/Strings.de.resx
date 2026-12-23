@@ -103,7 +103,7 @@
     <value>Läuft seit {0} - {1}</value>
   </data>
   <data name="TableKeyHint" xml:space="preserve">
-    <value>{0}: Statistik, {1}: Beenden</value>
+    <value>{0}: Ausfälle, {1}: Beenden</value>
   </data>
   <data name="SummaryReachable" xml:space="preserve">
     <value>{0} OK</value>
@@ -131,9 +131,6 @@
   </data>
   <data name="TargetHostNotFound" xml:space="preserve">
     <value>Host nicht gefunden</value>
-  </data>
-  <data name="StatusChanges" xml:space="preserve">
-    <value>Statuswechsel:</value>
   </data>
   <data name="StatusChangeOutage" xml:space="preserve">
     <value>Ausfall</value>

@@ -104,15 +104,15 @@ given twice is pinged once.
 
 | Key | Action |
 |---|---|
-| Ctrl+Break | Show statistics and continue. |
+| Ctrl+Break | Show statistics and continue. With several targets, only the outages. |
 | Ctrl+C | Stop pinging. |
 
 ### Several targets
 
-With more than one target, Pingt shows a table that is updated continuously, with the latest status changes below:
+With more than one target, Pingt shows a table that is updated continuously:
 
 ```
-Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                    Ctrl+Break: Statistics, Ctrl+C: Stop
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                       Ctrl+Break: Outages, Ctrl+C: Stop
 
 Target    Address          Status              Time   Min.   Max.      Avg.   Sent           Lost  Outages
 ----------------------------------------------------------------------------------------------------------
@@ -123,7 +123,9 @@ printer   192.168.1.50     Unreachable            -    n/a    n/a       n/a    7
 ----------------------------------------------------------------------------------------------------------
 ```
 
-- Ctrl+Break and the end of a run show the table with all targets and a list of all outages, sorted by time.
+- Ctrl+Break lists all outages of all targets so far, sorted by time, and continues. The end of a run shows the table
+  with all targets and the list of outages.
+- `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
 - If the window is too small, targets with problems come first and the rest is only counted. In a narrow window,
   less important columns are hidden.
 - `-m` adds the Slow column and shows slow targets with the status Slow in cyan. `-q` has no effect.

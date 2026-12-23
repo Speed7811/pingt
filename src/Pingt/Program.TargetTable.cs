@@ -10,9 +10,7 @@ namespace Pingt
         internal sealed class TargetTable
         {
             private const int MaxNameLength = 24;
-            public const int MaxStatusChanges = 10;
             private const int FixedLineCount = 6;
-            private const int StatusChangesHeaderLineCount = 2;
             private const int KeyHintDistance = 4;
 
             private const int AddressWidth = 15;
@@ -37,7 +35,7 @@ namespace Pingt
             private readonly HashSet<string> _hiddenColumns = new HashSet<string>();
             private int _width = int.MaxValue;
 
-            public List<ConsoleLine> GetScreenLines(IReadOnlyList<PingTargetSnapshot> targets, IReadOnlyList<StatusChange> statusChanges, DateTime startTime, DateTime now, int width, int height)
+            public List<ConsoleLine> GetScreenLines(IReadOnlyList<PingTargetSnapshot> targets, DateTime startTime, DateTime now, int width, int height)
             {
                 int visibleCount = targets.Count;
                 int maxRowCount = Math.Max(height - FixedLineCount, 1);
@@ -70,15 +68,6 @@ namespace Pingt
                 if (visibleCount < targets.Count)
                 {
                     lines.Insert(lines.Count - 1, new ConsoleLine(string.Format(Strings.MoreTargets, targets.Count - visibleCount), null));
-                }
-
-                int statusChangeCount = Math.Min(Math.Min(statusChanges.Count, MaxStatusChanges), height - lines.Count - StatusChangesHeaderLineCount);
-
-                if (statusChangeCount > 0)
-                {
-                    lines.Add(new ConsoleLine(string.Empty, null));
-                    lines.Add(new ConsoleLine(Strings.StatusChanges, null));
-                    lines.AddRange(statusChanges.Skip(statusChanges.Count - statusChangeCount).Reverse().Select(GetStatusChangeLine));
                 }
 
                 return lines.Take(height).Select(line => line with { Text = line.Text.Substring(0, Math.Min(line.Text.Length, width)) }).ToList();
