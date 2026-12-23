@@ -253,7 +253,7 @@
     <value>Schreibt die Ausgabe in eine Datei. Achtung: Eine vorhandene Datei wird ohne Rückfrage überschrieben.</value>
   </data>
   <data name="HelpStatusChangesOnly" xml:space="preserve">
-    <value>Zeigt nur den Beginn und das Ende von Ausfällen an.</value>
+    <value>Kompakte Ausgabe: Zeigt nur an, wenn das Ziel ausfällt oder wieder antwortet.</value>
   </data>
   <data name="HelpResponseTimeout" xml:space="preserve">
     <value>Zeitlimit in Millisekunden für die einzelnen Antworten.</value>

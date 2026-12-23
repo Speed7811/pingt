@@ -74,7 +74,7 @@ pingt [options] target_name[..range|+count] [target_name ...]
 | `-l size` | Send buffer size (default 32, max. 65500). |
 | `-n count` | Number of echo requests to send (default: until Ctrl+C). |
 | `-o <output_file>` | Write the output to a file. Caution: An existing file is overwritten without prompting. |
-| `-q` | Show only the start and end of outages. |
+| `-q` | Compact output: Shows only when the target fails or replies again. |
 | `-w timeout` | Timeout in milliseconds to wait for each reply (default 4000). |
 | `-4` | Force using IPv4. |
 | `-6` | Force using IPv6. |
