@@ -142,6 +142,23 @@ namespace Pingt.Tests
         }
 
         [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(999)]
+        [InlineData(5000)]
+        public void MatchesTheSortedListOfAllReplies(int count)
+        {
+            var random = new Random(count);
+            long[] roundTripTimes = Enumerable.Range(0, count).Select(index => (long)random.Next(random.Next(10) == 0 ? 4000 : 40)).ToArray();
+            long[] sortedRoundTripTimes = roundTripTimes.Order().ToArray();
+
+            RoundTripTimeStatistics statistics = Create(roundTripTimes);
+
+            Assert.Equal((sortedRoundTripTimes[(count - 1) / 2] + sortedRoundTripTimes[count / 2]) / 2.0, statistics.Median);
+            Assert.Equal(sortedRoundTripTimes[(int)Math.Ceiling(count * 0.95m) - 1], statistics.Percentile95);
+        }
+
+        [Theory]
         [UseCulture("en-US")]
         [InlineData(null, "n/a")]
         [InlineData(9.0, "9ms")]

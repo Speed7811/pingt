@@ -23,9 +23,9 @@ namespace Pingt.Tests
         {
             var pingRanges = new PingRangeCollection(DateTime.UtcNow);
 
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Success);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
 
             PingRange range = Assert.Single(pingRanges);
             Assert.Equal(RangeType.Success, range.RangeType);
@@ -39,12 +39,12 @@ namespace Pingt.Tests
         {
             var pingRanges = new PingRangeCollection(DateTime.UtcNow);
 
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Failed);
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Success);
-            pingRanges.IncCount(RangeType.Success);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Failed, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
+            pingRanges.IncCount(RangeType.Success, DateTime.UtcNow);
 
             List<PingRange> ranges = pingRanges.ToList();
             Assert.Equal(new RangeType?[] { RangeType.Success, RangeType.Failed, RangeType.Success }, ranges.Select(range => range.RangeType));
@@ -56,16 +56,35 @@ namespace Pingt.Tests
         }
 
         [Fact]
+        public void StartsAnOutageWhenTheFirstLostPingWasSent()
+        {
+            var startTime = new DateTime(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc);
+            var pingRanges = new PingRangeCollection(startTime);
+            DateTime firstLostPingSendTime = startTime.AddSeconds(10);
+            DateTime secondLostPingSendTime = startTime.AddSeconds(15);
+            DateTime replyTime = startTime.AddSeconds(20);
+
+            pingRanges.IncCount(RangeType.Success, startTime);
+            pingRanges.IncCount(RangeType.Failed, firstLostPingSendTime);
+            pingRanges.IncCount(RangeType.Failed, secondLostPingSendTime);
+            pingRanges.IncCount(RangeType.Success, replyTime);
+
+            List<PingRange> ranges = pingRanges.ToList();
+            Assert.Equal(new[] { startTime, firstLostPingSendTime, replyTime }, ranges.Select(range => range.StartDate));
+            Assert.Equal(new DateTime?[] { firstLostPingSendTime, replyTime, null }, ranges.Select(range => range.EndDate));
+        }
+
+        [Fact]
         public void ReportsOnlyTheFirstReplyOfARangeAsNewRange()
         {
             var pingRanges = new PingRangeCollection(DateTime.UtcNow);
 
-            Assert.True(pingRanges.IncCount(RangeType.Success));
-            Assert.False(pingRanges.IncCount(RangeType.Success));
-            Assert.True(pingRanges.IncCount(RangeType.Failed));
-            Assert.False(pingRanges.IncCount(RangeType.Failed));
-            Assert.True(pingRanges.IncCount(RangeType.Success));
-            Assert.False(pingRanges.IncCount(RangeType.Success));
+            Assert.True(pingRanges.IncCount(RangeType.Success, DateTime.UtcNow));
+            Assert.False(pingRanges.IncCount(RangeType.Success, DateTime.UtcNow));
+            Assert.True(pingRanges.IncCount(RangeType.Failed, DateTime.UtcNow));
+            Assert.False(pingRanges.IncCount(RangeType.Failed, DateTime.UtcNow));
+            Assert.True(pingRanges.IncCount(RangeType.Success, DateTime.UtcNow));
+            Assert.False(pingRanges.IncCount(RangeType.Success, DateTime.UtcNow));
         }
     }
 }

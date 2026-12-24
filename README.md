@@ -13,12 +13,12 @@ once – right in the familiar Windows console.
   end, duration and count.
 - **Response time statistics:** minimum, maximum, average, median, 95th percentile and jitter, so you see whether
   a connection is slow, unsteady or only has single outliers.
-- **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8` open
-  a separate window or Windows Terminal tab for each target (up to 10).
+- **Several targets at once:** `server01..03`, `192.168.1.10..14`, `web01+3` or a list like `router 8.8.8.8`
+  show all targets in one live table with status, response times, losses and outages (up to 256).
 - **Status in the title bar:** sent, received and lost packets with loss rate and running time, visible in the
   taskbar too.
-- **Log file:** `-o` writes everything to a file in addition to the console output, one file per target when
-  pinging several.
+- **Log file:** `-o` writes everything to a file in addition to the console output. With several targets, one file
+  contains the status changes and the statistics of all targets.
 - **Compact output:** `-q` shows only the start and end of each outage, for runs over days.
 - **Slow replies:** `-m 100` marks every reply above 100 ms with `(slow)` and in cyan, and counts them in the statistics.
 - **Colored output:** green, cyan for slow replies, yellow on losses, red on total failure.
@@ -83,7 +83,7 @@ pingt [options] target_name[..range|+count] [target_name ...]
 | `-v` | Print version and exit. |
 | `-h`, `--help`, `/?` | Print help and exit. |
 
-Target name modifiers (optional, choose one, max. 10 hosts):
+Target name modifiers (optional, choose one, max. 256 hosts):
 
 | Modifier | Example | Pings |
 |---|---|---|
@@ -94,7 +94,7 @@ Target name modifiers (optional, choose one, max. 10 hosts):
 | | `192.168.1.1+2` | 192.168.1.1, 192.168.1.2, 192.168.1.3 |
 | | `FE80::FFFD+2` | FE80::FFFD, FE80::FFFE, FE80::FFFF |
 
-Several targets are separated by spaces or commas, each with its own modifier, up to 10 hosts in total. A target
+Several targets are separated by spaces or commas, each with its own modifier, up to 256 hosts in total. A target
 given twice is pinged once.
 
 | Targets | Pings |
@@ -104,8 +104,43 @@ given twice is pinged once.
 
 | Key | Action |
 |---|---|
-| Ctrl+Break | Show statistics and continue. |
+| Ctrl+Break | Show statistics and continue. With several targets, only the outages. |
 | Ctrl+C | Stop pinging. |
+| H | With several targets, hide or show the unreachable ones. |
+| Arrow keys, Page Up, Page Down, Home, End | Scroll the table of several targets if not all of them fit into the window. |
+
+### Several targets
+
+With more than one target, Pingt shows a table that is updated continuously:
+
+```
+Running for 00:12:41 - 2 OK, 1 down, 1 unreachable                                                           H: Hide
+
+Target                   Status          Time   Min.   Max.      Avg.    95%    Jitter                 Lost  Outages
+--------------------------------------------------------------------------------------------------------------------
+router [192.168.1.1]     OK               1ms    1ms    4ms    1.02ms    1ms    0.04ms           0/761 (0%)        0
+server01 [192.168.1.21]  OK               2ms    1ms    9ms    2.11ms    3ms    0.28ms        3/761 (0.39%)        2
+server02 [192.168.1.22]  Down 00:00:14      -    2ms   11ms    2.38ms    4ms    0.61ms       14/761 (1.84%)        1
+192.168.1.50             Unreachable        -    n/a    n/a       n/a    n/a       n/a    761/761 (100.00%)        1
+--------------------------------------------------------------------------------------------------------------------
+```
+
+- With many targets, the pings are spread over each second instead of being sent all at once.
+- The title bar shows how many targets are OK, down and unreachable, here `2/1/1`.
+- The Lost column shows lost and sent requests, for example 3 of 761.
+- Ctrl+Break lists all outages so far and continues, with the targets in the same order as in the table. The end of a
+  run shows the table with all targets and the list of outages.
+- H hides all targets that never replied and counts them in one line, useful for ranges with unused addresses. They are
+  still pinged and appear with their first reply. A target that is down stays visible. The list of outages and the table
+  at the end leave out the hidden targets, too. Press H again to show them.
+- `-o` writes every status change to the file at once, plus everything Pingt shows at the end.
+- Median, 95% and Jitter have the same meaning as in the [statistics](#statistics). They appear as soon as the window
+  is wide enough, the median last.
+- If the window is too low for all targets, those that are down come first, then those that reply and the unreachable
+  ones last. The arrow keys, Page Up, Page Down, Home and End scroll through them.
+- In a narrow window, the addresses and less important columns are hidden.
+- `-m` adds the Slow column and shows slow targets with the status Slow in cyan. `-q` has no effect.
+- If the output is redirected to a file, Pingt writes the status changes line by line instead of the table.
 
 ### Statistics
 
@@ -133,10 +168,11 @@ the connection stalls regularly, typical for weak Wi-Fi or a saturated upload.
 | `pingt -q server01` | Shows the first reply, then only the start and end of each outage. A line at the bottom counts the runtime, sent and lost requests. |
 | `pingt -m 100 server01` | Shows replies above 100 ms in cyan. |
 | `pingt -q -m 100 server01` | Like `-q`, but also shows when the replies become slow and normal again. |
-| `pingt server01..03` | Pings server01, server02 and server03, each target in its own tab. |
+| `pingt server01..03` | Pings server01, server02 and server03 and shows them in one table. |
 | `pingt web01+3` | Pings web01 and the next three targets, i.e. web01 to web04. |
-| `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02, each target in its own tab. |
+| `pingt router 8.8.8.8 server01..02` | Pings router, 8.8.8.8, server01 and server02 and shows them in one table. |
 | `pingt 192.168.1.10..14` | Pings the addresses 192.168.1.10 to 192.168.1.14. |
+| `pingt 192.168.1.1..254` | Pings all addresses of a network. Press H to hide the unused ones. |
 | `pingt -n 10 -6 router.company.local` | Ten requests over IPv6. |
 | `pingt -f -l 1472 192.168.1.1` | Sends 1500-byte packets that must not be fragmented, to test the MTU. |
 

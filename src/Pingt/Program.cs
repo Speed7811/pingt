@@ -7,7 +7,6 @@ using System.Linq;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -21,7 +20,7 @@ namespace Pingt
         private const string AppName = "Pingt";
         private static readonly string s_appVersion = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Program).Assembly).InformationalVersion;
 
-        private const int MaxParallelPingHosts = 10;
+        private const int MaxParallelPingHosts = 256;
 
         private const string CrashReportDateTimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
 
@@ -49,6 +48,8 @@ namespace Pingt
 
         private const int ResponseTimeoutMin = 1;
         private const int ResponseTimeoutMax = int.MaxValue;
+
+        private const string EmptyValue = "-";
 
         private const int HelpLineWidth = 79;
         private const int HelpIndent = 4;
@@ -97,14 +98,6 @@ namespace Pingt
             PrintStatistics = 1,
             ConsoleTitleTaskShutdown = 2,
             PingReply = 3
-        }
-
-        private enum ParentProcessType : byte
-        {
-            IsWindowsTerminal = 1,
-            IsCmd = 2,
-            IsExplorer = 3,
-            IsOther = 4
         }
 
         private static StreamWriter s_outputFile;
@@ -207,51 +200,24 @@ namespace Pingt
                         PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidTargetName, ex.Message));
                     }
 
-                    // Start Terminal Sub-Processes
+                    int? slowThreshold = args.IsSet(ArgumentType.SlowThreshold) ? (int)args[ArgumentType.SlowThreshold] : null;
+
                     if (hosts.Count > 1)
                     {
-                        StartTerminalSubProcesses(hosts.Skip(1), args);
+                        if (args.IsSet(ArgumentType.DontFragment) && (args.IsSet(ArgumentType.ForceIPv6) || hosts.Any(IsIPv6Address)))
+                        {
+                            PrintParameterInfoAndExit(Strings.ArgDontFragmentUnsupported);
+                        }
+
+                        PingMultipleTargets(hosts, args, new PingSettings(ttl, bytesCount, pingMaxCount == -1 ? null : pingMaxCount, timeout, args.IsSet(ArgumentType.DontFragment), slowThreshold));
+                        return;
                     }
 
                     // Name Resolution
-                    string destination = hosts[0];
-                    System.Net.IPAddress destinationIP = null;
-                    bool hostNameResolved = false;
-
-                    // Host name: resolve it to an IP address (with -4 or -6 only an address of this family).
-                    if (!System.Net.IPAddress.TryParse(destination, out destinationIP))
+                    if (!TryResolveDestination(hosts[0], args, out string destination, out System.Net.IPAddress destinationIP, out bool hostNameResolved))
                     {
-                        try
-                        {
-                            AddressFamily addressFamily = args.IsSet(ArgumentType.ForceIPv6) ? AddressFamily.InterNetworkV6
-                                : args.IsSet(ArgumentType.ForceIPv4) || args.IsSet(ArgumentType.DontFragment) ? AddressFamily.InterNetwork
-                                : AddressFamily.Unspecified;
-                            System.Net.IPHostEntry dnsHostEntry = HostResolver.GetHostEntry(destination, addressFamily);
-                            destinationIP = dnsHostEntry.AddressList.First();
-
-                            destination = dnsHostEntry.HostName; // Because of CNAME-Entries in DNS
-
-                            hostNameResolved = true;
-                        }
-                        catch (Exception)
-                        {
-                            PrintParameterInfoAndExit(string.Format(Strings.HostNotFound, destination));
-                            return;
-                        }
-                    }
-                    // IP address of the other family, e.g. "-4 2001:db8::1": like ping, it is neither a valid address nor a host name.
-                    else if ((args.IsSet(ArgumentType.ForceIPv4) && destinationIP.AddressFamily != AddressFamily.InterNetwork) ||
-                             (args.IsSet(ArgumentType.ForceIPv6) && destinationIP.AddressFamily != AddressFamily.InterNetworkV6))
-                    {
-                        PrintParameterInfoAndExit(string.Format(Strings.HostNotFound, destination));
+                        PrintParameterInfoAndExit(string.Format(Strings.HostNotFound, hosts[0]));
                         return;
-                    }
-                    // -a with an IP address: only look up the host name for the output, the given IP address is pinged unchanged (like ping -a).
-                    // Without a host name for the address, it is pinged without a name.
-                    else if (args.IsSet(ArgumentType.ResolveHostName) && HostResolver.TryGetHostName(destinationIP, out string hostName))
-                    {
-                        destination = hostName;
-                        hostNameResolved = true;
                     }
 
                     if (args.IsSet(ArgumentType.DontFragment) && destinationIP.AddressFamily != AddressFamily.InterNetwork)
@@ -264,7 +230,7 @@ namespace Pingt
                     long countSend = 0;
                     long countReceived = 0;
                     long countLost = 0;
-                    var roundTripTimes = new RoundTripTimeStatistics(args.IsSet(ArgumentType.SlowThreshold) ? (int)args[ArgumentType.SlowThreshold] : null);
+                    var roundTripTimes = new RoundTripTimeStatistics(slowThreshold);
                     bool isPreviousReplySlow = false;
                     DateTime pingStartTime = DateTime.UtcNow;
                     int pingCount = 0;
@@ -276,19 +242,7 @@ namespace Pingt
                     var printStatisticsEvent = new AutoResetEvent(false);
 
                     // Cancellation
-                    Console.CancelKeyPress += (object sender, ConsoleCancelEventArgs e) =>
-                    {
-                        if (e.SpecialKey == ConsoleSpecialKey.ControlC)
-                        {
-                            shutdownEvent.Set();
-                        }
-                        else
-                        {
-                            printStatisticsEvent.Set();
-                        }
-
-                        e.Cancel = true;
-                    };
+                    HandleCancelKeys(shutdownEvent, printStatisticsEvent);
 
                     void RefreshStatusLine()
                     {
@@ -351,12 +305,7 @@ namespace Pingt
                             WriteLine(Environment.NewLine + string.Format(Strings.PingingWithoutHostName, destinationIP, bytesCount));
                         }
 
-                        byte pingDataByte = Encoding.ASCII.GetBytes(".").First();
-                        var buffer = new byte[bytesCount];
-                        for (int index = 0; index <= bytesCount - 1; index++)
-                        {
-                            buffer[index] = pingDataByte;
-                        }
+                        byte[] buffer = CreatePingBuffer(bytesCount);
 
                         var stopWatch = new Stopwatch();
                         var options = new PingOptions(ttl, args.IsSet(ArgumentType.DontFragment));
@@ -367,6 +316,7 @@ namespace Pingt
                             // Ping.Send in its own task instead of SendPingAsync: on Windows a SendPingAsync task only completes
                             // when the ping does (reply or timeout), even with a CancellationToken. WaitAny below therefore also
                             // waits for CTRL+C and CTRL+BREAK and reacts at once, leaving the running ping behind.
+                            DateTime pingSendTime = DateTime.UtcNow;
                             Task<PingReply> pingTask = Task.Factory.StartNew<PingReply>(() =>
                             {
                                 return ping.Send(destinationIP.ToString(), timeout, buffer, options);
@@ -413,7 +363,7 @@ namespace Pingt
                                             if (pingTask.Exception.InnerException != null && pingTask.Exception.InnerException.GetType() == typeof(PingException))
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed, pingSendTime);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)
@@ -454,7 +404,7 @@ namespace Pingt
                                                 roundTripTimes.Add(pingReply.RoundtripTime);
 
                                                 bool isSlow = roundTripTimes.IsSlow(pingReply.RoundtripTime);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success) || isSlow != isPreviousReplySlow;
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Success, DateTime.UtcNow) || isSlow != isPreviousReplySlow;
                                                 isPreviousReplySlow = isSlow;
 
                                                 var result = new StringBuilder();
@@ -487,7 +437,7 @@ namespace Pingt
                                             else
                                             {
                                                 Interlocked.Add(ref countLost, 1);
-                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed);
+                                                bool isStatusChange = pingRanges.IncCount(RangeType.Failed, pingSendTime);
 
                                                 ConsoleColor consoleColor = ColorWarn;
                                                 if (countLost == countSend)
@@ -581,6 +531,82 @@ namespace Pingt
                     }
                 }
             }
+        }
+
+        private static void HandleCancelKeys(EventWaitHandle shutdownEvent, EventWaitHandle printStatisticsEvent)
+        {
+            Console.CancelKeyPress += (object sender, ConsoleCancelEventArgs e) =>
+            {
+                if (e.SpecialKey == ConsoleSpecialKey.ControlC)
+                {
+                    shutdownEvent.Set();
+                }
+                else
+                {
+                    printStatisticsEvent.Set();
+                }
+
+                e.Cancel = true;
+            };
+        }
+
+        private static byte[] CreatePingBuffer(int bytesCount)
+        {
+            byte pingDataByte = Encoding.ASCII.GetBytes(".").First();
+            var buffer = new byte[bytesCount];
+            for (int index = 0; index <= bytesCount - 1; index++)
+            {
+                buffer[index] = pingDataByte;
+            }
+
+            return buffer;
+        }
+
+        private static bool IsIPv6Address(string host)
+        {
+            return System.Net.IPAddress.TryParse(host, out System.Net.IPAddress address) && address.AddressFamily == AddressFamily.InterNetworkV6;
+        }
+
+        private static bool TryResolveDestination(string host, ArgumentCollection args, out string destination, out System.Net.IPAddress destinationIP, out bool hostNameResolved)
+        {
+            destination = host;
+            hostNameResolved = false;
+
+            // Host name: resolve it to an IP address (with -4 or -6 only an address of this family).
+            if (!System.Net.IPAddress.TryParse(destination, out destinationIP))
+            {
+                try
+                {
+                    AddressFamily addressFamily = args.IsSet(ArgumentType.ForceIPv6) ? AddressFamily.InterNetworkV6
+                        : args.IsSet(ArgumentType.ForceIPv4) || args.IsSet(ArgumentType.DontFragment) ? AddressFamily.InterNetwork
+                        : AddressFamily.Unspecified;
+                    System.Net.IPHostEntry dnsHostEntry = HostResolver.GetHostEntry(destination, addressFamily);
+                    destinationIP = dnsHostEntry.AddressList.First();
+
+                    destination = dnsHostEntry.HostName; // Because of CNAME-Entries in DNS
+
+                    hostNameResolved = true;
+                }
+                catch (Exception)
+                {
+                    return false;
+                }
+            }
+            // IP address of the other family, e.g. "-4 2001:db8::1": like ping, it is neither a valid address nor a host name.
+            else if ((args.IsSet(ArgumentType.ForceIPv4) && destinationIP.AddressFamily != AddressFamily.InterNetwork) ||
+                     (args.IsSet(ArgumentType.ForceIPv6) && destinationIP.AddressFamily != AddressFamily.InterNetworkV6))
+            {
+                return false;
+            }
+            // -a with an IP address: only look up the host name for the output, the given IP address is pinged unchanged (like ping -a).
+            // Without a host name for the address, it is pinged without a name.
+            else if (args.IsSet(ArgumentType.ResolveHostName) && HostResolver.TryGetHostName(destinationIP, out string hostName))
+            {
+                destination = hostName;
+                hostNameResolved = true;
+            }
+
+            return true;
         }
 
         private static ArgumentCollection GetArgs()
@@ -1425,6 +1451,8 @@ namespace Pingt
             WriteLine(Strings.HelpKeys);
             WriteHelpEntry(Strings.KeyCtrlBreak, Strings.HelpShowStatistics);
             WriteHelpEntry(Strings.KeyCtrlC, Strings.HelpStopPinging);
+            WriteHelpEntry(ToggleUnreachableTargetsKey.ToString(), Strings.HelpToggleUnreachableTargets);
+            WriteHelpEntry(Strings.KeyArrows, Strings.HelpScroll);
 
             Environment.Exit(0);
         }
@@ -1598,294 +1626,6 @@ namespace Pingt
                 WriteLine(Strings.PingFinished);
             }
         }
-
-        #region Terminal Sub-Processes
-
-        private static void StartTerminalSubProcesses(IEnumerable<string> hosts, ArgumentCollection args)
-        {
-            Process currentProcess = Process.GetCurrentProcess();
-            ParentProcessType parentProcessType = GetParentConsoleProcess(currentProcess);
-
-            foreach (string host in hosts)
-            {
-                // Executable path
-                string exePath = currentProcess.MainModule.FileName;
-
-                // Build args
-                var exeArgs = new StringBuilder();
-                foreach (Argument arg in args)
-                {
-                    switch (arg.ArgumentType)
-                    {
-                        case ArgumentType.ResolveHostName:
-                            exeArgs.Append($" {ArgResolveHostName}");
-                            break;
-                        case ArgumentType.DontFragment:
-                            exeArgs.Append($" {ArgDontFragment}");
-                            break;
-                        case ArgumentType.StatusChangesOnly:
-                            exeArgs.Append($" {ArgStatusChangesOnly}");
-                            break;
-                        case ArgumentType.TTL:
-                            exeArgs.Append($" {ArgTtl} {Convert.ToString(arg.Value)}");
-                            break;
-                        case ArgumentType.SendBufferSize:
-                            exeArgs.Append($" {ArgSendBufferSize} {Convert.ToString(arg.Value)}");
-                            break;
-                        case ArgumentType.SlowThreshold:
-                            exeArgs.Append($" {ArgSlowThreshold} {Convert.ToString(arg.Value)}");
-                            break;
-                        case ArgumentType.EchoRequestCount:
-                            exeArgs.Append($" {ArgEchoRequestCount} {Convert.ToString(arg.Value)}");
-                            break;
-                        case ArgumentType.OutputFile:
-
-                            var outputFileInfo = new FileInfo((string)arg.Value);
-
-                            // Sanitize filename
-                            string filenameSuffix = host;
-                            foreach (char invalidChar in Path.GetInvalidFileNameChars())
-                            {
-                                filenameSuffix = filenameSuffix.Replace(invalidChar, '_');
-                            }
-
-                            var processOutputFile = new FileInfo($"{outputFileInfo.Directory.FullName}\\{outputFileInfo.Name.Substring(0, outputFileInfo.Name.Length - outputFileInfo.Extension.Length)}_{filenameSuffix}{outputFileInfo.Extension}");
-
-                            exeArgs.Append($" {ArgOutputFile} \"{processOutputFile.FullName}\"");
-
-                            break;
-
-                        case ArgumentType.ResponseTimeout:
-                            exeArgs.Append($" {ArgResponseTimeout} {Convert.ToString(arg.Value)}");
-                            break;
-                        case ArgumentType.ForceIPv4:
-                            exeArgs.Append($" {ArgForceIPv4}");
-                            break;
-                        case ArgumentType.ForceIPv6:
-                            exeArgs.Append($" {ArgForceIPv6}");
-                            break;
-                        case ArgumentType.Destination:
-                            // NOP - Will be set later
-                            break;
-                    }
-                }
-
-                if (exeArgs.Length > 0)
-                {
-                    exeArgs.Append(" ");
-                }
-
-                // Start process
-                try
-                {
-                    switch (parentProcessType)
-                    {
-                        case ParentProcessType.IsWindowsTerminal:
-                            {
-                                var startInfo = new ProcessStartInfo();
-                                startInfo.FileName = "wt.exe";
-                                startInfo.Arguments = GetWindowsTerminalArguments(GetSubProcessCommandLine(exePath, exeArgs.ToString(), host));
-                                startInfo.UseShellExecute = true;
-                                Process.Start(startInfo);
-                                break;
-                            }
-
-                        case ParentProcessType.IsCmd:
-                            {
-                                var startInfo = new ProcessStartInfo();
-                                startInfo.FileName = "cmd.exe";
-                                startInfo.Arguments = GetCmdArguments(GetSubProcessCommandLine(exePath, exeArgs.ToString(), host));
-                                startInfo.UseShellExecute = true;
-                                Process.Start(startInfo);
-                                break;
-                            }
-
-                        case ParentProcessType.IsExplorer:
-                        case ParentProcessType.IsOther:
-                            {
-                                var startInfo = new ProcessStartInfo();
-                                startInfo.FileName = exePath;
-                                startInfo.Arguments = $"{exeArgs.ToString()}{host}";
-                                startInfo.UseShellExecute = true;
-                                Process.Start(startInfo);
-                                break;
-                            }
-                    }
-
-                    Thread.Sleep(100);
-                }
-                catch (Exception)
-                {
-                    // Fallback: Start default instance
-                    var startInfo = new ProcessStartInfo();
-                    startInfo.FileName = exePath;
-                    startInfo.Arguments = $"{exeArgs.ToString()}{host}";
-                    startInfo.UseShellExecute = true;
-                    Process.Start(startInfo);
-                }
-            }
-        }
-
-        internal static string GetSubProcessCommandLine(string exePath, string exeArgs, string host)
-        {
-            return $"\"{exePath}\" {exeArgs}{host}";
-        }
-
-        internal static string GetCmdArguments(string commandLine)
-        {
-            return $"/k \"{commandLine}\"";
-        }
-
-        internal static string GetWindowsTerminalArguments(string commandLine)
-        {
-            return $"-w 0 nt -p --remain-on-exit cmd /k \"{commandLine.Replace("\"", "\\\"")}\"";
-        }
-
-        private static ParentProcessType GetParentConsoleProcess(Process currentProcess)
-        {
-            var parentProcessNames = new List<string>();
-            Dictionary<int, ProcessSnapshotEntry> processes = GetProcessSnapshot();
-
-            int childId = currentProcess.Id;
-            DateTime childStartTime = currentProcess.StartTime.ToUniversalTime();
-
-            // While the parent process exists -> get its parent
-            while (processes.TryGetValue(childId, out ProcessSnapshotEntry child)
-                && processes.TryGetValue(child.ParentProcessId, out ProcessSnapshotEntry parent)
-                && TryGetStartTime(child.ParentProcessId, out DateTime parentStartTime)
-                && parentStartTime < childStartTime)
-            {
-                parentProcessNames.Add(parent.ProcessName);
-
-                childId = child.ParentProcessId;
-                childStartTime = parentStartTime;
-            }
-
-            ParentProcessType result = ParentProcessType.IsOther;
-            bool isWindows11 = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
-
-            foreach (string processName in parentProcessNames)
-            {
-                if (string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase))
-                {
-                    return ParentProcessType.IsWindowsTerminal;
-                }
-                else if (string.Equals(processName, "cmd", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (isWindows11)
-                    {
-                        return ParentProcessType.IsWindowsTerminal;
-                    }
-                    else
-                    {
-                        if (result == ParentProcessType.IsOther)
-                        {
-                            result = ParentProcessType.IsCmd;
-                        }
-                    }
-                }
-                else if (string.Equals(processName, "explorer", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (result != ParentProcessType.IsCmd)
-                    {
-                        result = ParentProcessType.IsExplorer;
-                    }
-                }
-            }
-
-            return result;
-        }
-
-        private static unsafe Dictionary<int, ProcessSnapshotEntry> GetProcessSnapshot()
-        {
-            var processes = new Dictionary<int, ProcessSnapshotEntry>();
-
-            IntPtr snapshotHandle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-
-            if (snapshotHandle == INVALID_HANDLE_VALUE)
-            {
-                return processes;
-            }
-
-            try
-            {
-                var processEntry = new ProcessEntry32W();
-                processEntry.dwSize = (uint)Marshal.SizeOf<ProcessEntry32W>();
-
-                bool hasEntry = Process32FirstW(snapshotHandle, ref processEntry);
-                while (hasEntry)
-                {
-                    string exeFile = new string((char*)processEntry.szExeFile);
-
-                    processes[(int)processEntry.th32ProcessID] = new ProcessSnapshotEntry((int)processEntry.th32ParentProcessID, Path.GetFileNameWithoutExtension(exeFile));
-
-                    hasEntry = Process32NextW(snapshotHandle, ref processEntry);
-                }
-            }
-            finally
-            {
-                CloseHandle(snapshotHandle);
-            }
-
-            return processes;
-        }
-
-        private static bool TryGetStartTime(int processId, out DateTime startTime)
-        {
-            try
-            {
-                using Process process = Process.GetProcessById(processId);
-
-                startTime = process.StartTime.ToUniversalTime();
-
-                return true;
-            }
-            catch (Exception)
-            {
-                // Parent process has already exited
-            }
-
-            startTime = default;
-
-            return false;
-        }
-
-        private readonly record struct ProcessSnapshotEntry(int ParentProcessId, string ProcessName);
-
-        private const uint TH32CS_SNAPPROCESS = 0x00000002;
-        private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
-
-        [StructLayout(LayoutKind.Sequential)]
-        private unsafe struct ProcessEntry32W
-        {
-            public uint dwSize;
-            public uint cntUsage;
-            public uint th32ProcessID;
-            public UIntPtr th32DefaultHeapID;
-            public uint th32ModuleID;
-            public uint cntThreads;
-            public uint th32ParentProcessID;
-            public int pcPriClassBase;
-            public uint dwFlags;
-            public fixed ushort szExeFile[260];
-        }
-
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        private static partial IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
-
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool Process32FirstW(IntPtr hSnapshot, ref ProcessEntry32W lppe);
-
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool Process32NextW(IntPtr hSnapshot, ref ProcessEntry32W lppe);
-
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static partial bool CloseHandle(IntPtr hObject);
-
-        #endregion
 
         #region Console Output / Grid
 

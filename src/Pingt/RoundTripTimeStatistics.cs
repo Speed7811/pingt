@@ -9,8 +9,8 @@ namespace Pingt
         private const int PercentileRank = 95;
 
         private readonly int? _slowThreshold;
-        private readonly List<long> _roundTripTimes = new List<long>();
-        private long[] _sortedRoundTripTimes;
+        private readonly SortedDictionary<long, long> _replyCounts = new SortedDictionary<long, long>();
+        private long _lastRoundTripTime;
         private long _sum;
         private long _jitterSum;
         private long _slowCount;
@@ -20,13 +20,7 @@ namespace Pingt
             _slowThreshold = slowThreshold;
         }
 
-        public int Count
-        {
-            get
-            {
-                return _roundTripTimes.Count;
-            }
-        }
+        public long Count { get; private set; }
 
         public long? SlowCount
         {
@@ -64,10 +58,7 @@ namespace Pingt
                     return null;
                 }
 
-                long[] sortedRoundTripTimes = GetSortedRoundTripTimes();
-                int middle = Count / 2;
-
-                return Count % 2 == 1 ? sortedRoundTripTimes[middle] : (sortedRoundTripTimes[middle - 1] + sortedRoundTripTimes[middle]) / 2.0;
+                return (GetRoundTripTimeAtRank((Count + 1) / 2) + GetRoundTripTimeAtRank(Count / 2 + 1)) / 2.0;
             }
         }
 
@@ -80,9 +71,7 @@ namespace Pingt
                     return null;
                 }
 
-                long rank = ((long)PercentileRank * Count + 99) / 100;
-
-                return GetSortedRoundTripTimes()[rank - 1];
+                return GetRoundTripTimeAtRank((PercentileRank * Count + 99) / 100);
             }
         }
 
@@ -100,25 +89,32 @@ namespace Pingt
 
             if (Count > 0)
             {
-                _jitterSum += Math.Abs(roundTripTime - _roundTripTimes[Count - 1]);
+                _jitterSum += Math.Abs(roundTripTime - _lastRoundTripTime);
             }
 
             Minimum = Math.Min(Minimum.GetValueOrDefault(long.MaxValue), roundTripTime);
             Maximum = Math.Max(Maximum.GetValueOrDefault(long.MinValue), roundTripTime);
             _sum += roundTripTime;
-            _roundTripTimes.Add(roundTripTime);
-            _sortedRoundTripTimes = null;
+            _replyCounts[roundTripTime] = _replyCounts.GetValueOrDefault(roundTripTime) + 1;
+            _lastRoundTripTime = roundTripTime;
+            Count += 1;
         }
 
-        private long[] GetSortedRoundTripTimes()
+        private long GetRoundTripTimeAtRank(long rank)
         {
-            if (_sortedRoundTripTimes == null)
+            long replyCount = 0;
+
+            foreach (KeyValuePair<long, long> entry in _replyCounts)
             {
-                _sortedRoundTripTimes = _roundTripTimes.ToArray();
-                Array.Sort(_sortedRoundTripTimes);
+                replyCount += entry.Value;
+
+                if (replyCount >= rank)
+                {
+                    return entry.Key;
+                }
             }
 
-            return _sortedRoundTripTimes;
+            throw new ArgumentOutOfRangeException(nameof(rank));
         }
     }
 }
