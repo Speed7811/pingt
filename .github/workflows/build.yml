@@ -21,6 +21,87 @@ jobs:
       - name: Test
         run: dotnet test src/Pingt.sln -c Release --logger "console;verbosity=normal"
 
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    container: almalinux:8
+    timeout-minutes: 10
+    steps:
+      - name: Install the build tools
+        run: dnf install -y clang zlib-devel libicu git tar gzip findutils
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Publish
+        run: dotnet publish src/Pingt/Pingt.csproj -c Release -r linux-x64 -o publish/linux-x64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pingt-linux-x64-executable
+          path: publish/linux-x64/pingt
+          if-no-files-found: error
+          retention-days: 1
+
+  linux-packages:
+    needs: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pingt-linux-x64-executable
+          path: publish/linux-x64
+
+      - name: Smoke test
+        run: |
+          exe="$PWD/publish/linux-x64/pingt"
+          chmod +x "$exe"
+          fail() { echo "::error::$1"; exit 1; }
+          "$exe" -v
+          "$exe" -h
+          if output=$("$exe" -n 1 127.0.0.1); then fail "A ping without the permission did not fail: $output"; fi
+          grep -qF "sudo setcap cap_net_raw+ep '$exe'" <<< "$output" || fail "The command for the permission is missing: $output"
+          sudo setcap cap_net_raw+ep "$exe"
+          output=$("$exe" -n 2 127.0.0.1)
+          echo "$output"
+          [ "$(grep -cE '\] Reply from 127\.0\.0\.1: seq=[12] bytes=32 time<1ms TTL=64$' <<< "$output")" -eq 2 ] || fail "127.0.0.1 did not reply twice"
+          "$exe" -n 1 -6 localhost
+          grep -q 'bytes=65500 ' <<< "$("$exe" -n 1 -l 65500 127.0.0.1)" || fail "A large ping got no reply"
+          set +o pipefail
+          timeout 10 "$exe" 127.0.0.1 | head -n 3 > /dev/null
+          [ "${PIPESTATUS[0]}" -eq 141 ] || fail "Pingt did not stop when the pipe was closed"
+          set -o pipefail
+          table=$("$exe" -n 2 127.0.0.1 ::1 unknown-host.invalid.)
+          echo "$table"
+          for address in '127\.0\.0\.1' '::1'; do
+            grep -qE "^$address +OK .* 0/2 \(0%\) +0$" <<< "$table" || fail "$address did not reply twice in the table"
+          done
+          grep -qE '^unknown-host\.invalid\. +Unknown host' <<< "$table" || fail "The unknown host is missing in the table"
+          many_targets=$("$exe" -n 2 127.0.0.1+255)
+          [ "$(grep -cE '^127\.0\.[01]\.[0-9]+ +OK .* 0/2 \(0%\) +0$' <<< "$many_targets")" -eq 256 ] || fail "Not all of the 256 targets replied twice: $many_targets"
+
+      - name: Create the packages
+        run: |
+          version=$(publish/linux-x64/pingt -v)
+          version=${version#v}
+          packaging/linux/package.sh publish/linux-x64/pingt "${version%%+*}" publish/linux-packages
+
+      - name: Test the installation
+        run: tests/linux/test-install.sh publish/linux-packages debian:12 ubuntu:24.04 fedora:45 almalinux:9 opensuse/leap:16.0 archlinux:latest
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pingt-linux-x64
+          path: publish/linux-packages
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
     needs: test
     runs-on: windows-latest
