@@ -74,7 +74,7 @@ jobs:
           "$exe" -n 1 -6 localhost
           grep -q 'bytes=65500 ' <<< "$("$exe" -n 1 -l 65500 127.0.0.1)" || fail "A large ping got no reply"
           set +o pipefail
-          timeout 10 "$exe" 127.0.0.1 | head -n 3 > /dev/null
+          "$exe" -n 5 127.0.0.1 | head -n 3 > /dev/null
           [ "${PIPESTATUS[0]}" -eq 141 ] || fail "Pingt did not stop when the pipe was closed"
           set -o pipefail
           table=$("$exe" -n 2 127.0.0.1 ::1 unknown-host.invalid.)
