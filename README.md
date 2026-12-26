@@ -104,7 +104,7 @@ given twice is pinged once.
 
 | Key | Action |
 |---|---|
-| Ctrl+Break | Show statistics and continue. With several targets, only the outages. |
+| Ctrl+Break (Linux: Ctrl+\\) | Show statistics and continue. With several targets, only the outages. |
 | Ctrl+C | Stop pinging. |
 | H | With several targets, hide or show the unreachable ones. |
 | Arrow keys, Page Up, Page Down, Home, End | Scroll the table of several targets if not all of them fit into the window. |
@@ -203,6 +203,21 @@ dotnet publish src/Pingt/Pingt.csproj -c Release -r win-x64 -o publish/win-x64
 ```
 
 The result is a single `pingt.exe`, including the German texts.
+
+### Linux
+
+Requirements: a 64-bit distribution with glibc 2.28 or newer, the .NET 11 SDK, `clang` and the development files of
+zlib. The executable runs on the distribution it was built on and on newer ones.
+
+```
+dotnet publish src/Pingt/Pingt.csproj -c Release -r linux-x64 -o publish/linux-x64
+sudo setcap cap_net_raw+ep publish/linux-x64/pingt
+```
+
+Linux allows pings only with the permission `cap_net_raw`, which the second command grants once. Pingt also needs the
+ICU library (package `libicu` or `icu`).
+
+`packaging/linux/package.sh` creates `.deb`, `.rpm` and `.tar.gz` packages from the executable. It needs Docker.
 
 ## License
 
