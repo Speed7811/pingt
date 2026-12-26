@@ -51,6 +51,9 @@
   <data name="HostNotFound" xml:space="preserve">
     <value>Pingt-Anforderung konnte Host "{0}" nicht finden. Überprüfen Sie den Namen, und versuchen Sie es erneut.</value>
   </data>
+  <data name="PingPermissionMissing" xml:space="preserve">
+    <value>Pingt hat kein Recht, Pings zu senden. Führen Sie einmalig diesen Befehl aus:</value>
+  </data>
   <data name="RangePatternInvalid" xml:space="preserve">
     <value>Das Bereichsmuster ist ungültig.</value>
   </data>
@@ -362,6 +365,9 @@
   </data>
   <data name="KeyCtrlBreak" xml:space="preserve">
     <value>Strg+Untbr</value>
+  </data>
+  <data name="KeyCtrlBackslash" xml:space="preserve">
+    <value>Strg+\</value>
   </data>
   <data name="KeyCtrlC" xml:space="preserve">
     <value>Strg+C</value>

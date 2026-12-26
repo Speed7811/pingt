@@ -46,6 +46,7 @@ namespace Pingt
             WriteLine(Environment.NewLine + string.Format(Strings.PingingMultipleTargets, targets.Count, settings.BufferSize));
 
             using LiveScreen screen = Console.IsOutputRedirected ? null : new LiveScreen();
+            using IPingSender pingSender = CreatePingSender(settings.Ttl, settings.DontFragment);
 
             void ReportStatusChange(StatusChange statusChange)
             {
@@ -56,7 +57,7 @@ namespace Pingt
                 }
             }
 
-            Task pingTask = Task.WhenAll(targets.Select((target, index) => PingTargetAsync(target, hosts[index], GetStartDelay(index, targets.Count), args, settings, ReportStatusChange, cancellation)));
+            Task pingTask = Task.WhenAll(targets.Select((target, index) => PingTargetAsync(target, hosts[index], GetStartDelay(index, targets.Count), args, settings, pingSender, ReportStatusChange, cancellation)));
 
             var waitHandles = new WaitHandle[5];
             waitHandles[(int)MultipleTargetsWaitHandleIndex.Shutdown] = shutdownEvent;
@@ -132,7 +133,7 @@ namespace Pingt
             }
         }
 
-        private static async Task PingTargetAsync(PingTarget target, string host, int startDelay, ArgumentCollection args, PingSettings settings, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
+        private static async Task PingTargetAsync(PingTarget target, string host, int startDelay, ArgumentCollection args, PingSettings settings, IPingSender pingSender, Action<StatusChange> reportStatusChange, CancellationTokenSource cancellation)
         {
             try
             {
@@ -146,9 +147,7 @@ namespace Pingt
                     return;
                 }
 
-                using var ping = new Ping();
                 byte[] buffer = CreatePingBuffer(settings.BufferSize);
-                var options = new PingOptions(settings.Ttl, settings.DontFragment);
 
                 for (long count = 0; settings.MaxCount == null || count < settings.MaxCount; count++)
                 {
@@ -158,7 +157,7 @@ namespace Pingt
                     }
 
                     DateTime sendTime = DateTime.UtcNow;
-                    PingReply reply = await SendPingAsync(ping, address, buffer, options, settings.Timeout);
+                    PingResult reply = await SendPingAsync(pingSender, address, buffer, settings.Timeout);
 
                     if (cancellation.IsCancellationRequested)
                     {
@@ -181,11 +180,11 @@ namespace Pingt
             }
         }
 
-        private static async Task<PingReply> SendPingAsync(Ping ping, System.Net.IPAddress address, byte[] buffer, PingOptions options, int timeout)
+        private static async Task<PingResult> SendPingAsync(IPingSender pingSender, System.Net.IPAddress address, byte[] buffer, int timeout)
         {
             try
             {
-                return await ping.SendPingAsync(address, timeout, buffer, options);
+                return await pingSender.SendAsync(address, timeout, buffer);
             }
             catch (PingException)
             {

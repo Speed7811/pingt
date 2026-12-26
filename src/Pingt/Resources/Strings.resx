@@ -51,6 +51,9 @@
   <data name="HostNotFound" xml:space="preserve">
     <value>Pingt request could not find host "{0}". Please check the name and try again.</value>
   </data>
+  <data name="PingPermissionMissing" xml:space="preserve">
+    <value>Pingt is not allowed to send pings. Run this command once:</value>
+  </data>
   <data name="RangePatternInvalid" xml:space="preserve">
     <value>Range pattern is invalid.</value>
   </data>
@@ -362,6 +365,9 @@
   </data>
   <data name="KeyCtrlBreak" xml:space="preserve">
     <value>Ctrl+Break</value>
+  </data>
+  <data name="KeyCtrlBackslash" xml:space="preserve">
+    <value>Ctrl+\</value>
   </data>
   <data name="KeyCtrlC" xml:space="preserve">
     <value>Ctrl+C</value>

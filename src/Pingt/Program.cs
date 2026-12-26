@@ -109,7 +109,11 @@ namespace Pingt
         {
             Encoding outputEncoding;
 
-            if (Console.IsOutputRedirected)
+            if (!OperatingSystem.IsWindows())
+            {
+                outputEncoding = new UTF8Encoding(false);
+            }
+            else if (Console.IsOutputRedirected)
             {
                 outputEncoding = ConsoleCodePageEncoding.Create();
             }
@@ -170,7 +174,7 @@ namespace Pingt
                             var outputFileInfo = new FileInfo(outputFileName);
                             outputFileName = outputFileInfo.FullName;
 
-                            s_outputFile = new StreamWriter(outputFileName, false, Encoding.UTF8);
+                            s_outputFile = new StreamWriter(outputFileName, false, new UTF8Encoding(OperatingSystem.IsWindows()));
                         }
                         catch (Exception ex)
                         {
@@ -198,6 +202,11 @@ namespace Pingt
                     catch (ParameterException ex)
                     {
                         PrintParameterInfoAndExit(string.Format(Strings.ArgInvalidTargetName, ex.Message));
+                    }
+
+                    if (!PingPermission.IsGranted())
+                    {
+                        PrintMissingPermissionAndExit();
                     }
 
                     int? slowThreshold = args.IsSet(ArgumentType.SlowThreshold) ? (int)args[ArgumentType.SlowThreshold] : null;
@@ -283,7 +292,7 @@ namespace Pingt
                     });
 
                     // Ping
-                    using (Ping ping = new Ping())
+                    using (IPingSender pingSender = CreatePingSender(ttl, args.IsSet(ArgumentType.DontFragment)))
                     {
                         // WaitHandles
                         var pingWaitHandles = new WaitHandle[3];
@@ -308,7 +317,6 @@ namespace Pingt
                         byte[] buffer = CreatePingBuffer(bytesCount);
 
                         var stopWatch = new Stopwatch();
-                        var options = new PingOptions(ttl, args.IsSet(ArgumentType.DontFragment));
 
                         while (pingMaxCount == -1 || pingCount < pingMaxCount)
                         {
@@ -317,9 +325,9 @@ namespace Pingt
                             // when the ping does (reply or timeout), even with a CancellationToken. WaitAny below therefore also
                             // waits for CTRL+C and CTRL+BREAK and reacts at once, leaving the running ping behind.
                             DateTime pingSendTime = DateTime.UtcNow;
-                            Task<PingReply> pingTask = Task.Factory.StartNew<PingReply>(() =>
+                            Task<PingResult> pingTask = Task.Factory.StartNew<PingResult>(() =>
                             {
-                                return ping.Send(destinationIP.ToString(), timeout, buffer, options);
+                                return pingSender.Send(destinationIP, timeout, buffer);
                             });
                             pingExecutionWaitHandles[(int)WaitHandleIndex.PingReply] = ((IAsyncResult)pingTask).AsyncWaitHandle;
 
@@ -383,7 +391,7 @@ namespace Pingt
                                         }
                                         else
                                         {
-                                            PingReply pingReply = pingTask.Result;
+                                            PingResult pingReply = pingTask.Result;
 
                                             string replyAddress = null;
                                             if (hostNameResolved && pingReply.Address != null)
@@ -408,7 +416,7 @@ namespace Pingt
                                                 isPreviousReplySlow = isSlow;
 
                                                 var result = new StringBuilder();
-                                                result.Append($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.Buffer.Length)}");
+                                                result.Append($"[{DateTime.Now.ToString(GetDateTimePattern(true))}] {string.Format(Strings.ReplyFrom, replyAddress, countSend, pingReply.BytesCount)}");
 
                                                 if (pingReply.RoundtripTime < 1)
                                                 {
@@ -419,9 +427,9 @@ namespace Pingt
                                                     result.Append(" " + string.Format(Strings.ReplyTime, pingReply.RoundtripTime));
                                                 }
 
-                                                if (pingReply.Options != null)
+                                                if (pingReply.Ttl != null)
                                                 {
-                                                    result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Options.Ttl));
+                                                    result.Append(" " + string.Format(Strings.ReplyTtl, pingReply.Ttl));
                                                 }
 
                                                 if (isSlow)
@@ -476,6 +484,11 @@ namespace Pingt
                                     case (int)WaitHandleIndex.Shutdown:
 
                                         PrintStatisticInfo(countSend, countReceived, countLost, roundTripTimes, destinationIP, pingStartTime, pingRanges, true);
+                                        if (!OperatingSystem.IsWindows())
+                                        {
+                                            Environment.Exit(0);
+                                        }
+
                                         Environment.ExitCode = 2;
                                         Process.GetCurrentProcess().Kill();
                                         break;
@@ -548,6 +561,13 @@ namespace Pingt
 
                 e.Cancel = true;
             };
+
+            BrokenPipe.ExitWhenOutputIsClosed();
+        }
+
+        private static IPingSender CreatePingSender(int ttl, bool dontFragment)
+        {
+            return OperatingSystem.IsLinux() ? new RawPingSender(ttl, dontFragment) : new SystemPingSender(ttl, dontFragment);
         }
 
         private static byte[] CreatePingBuffer(int bytesCount)
@@ -1404,6 +1424,14 @@ namespace Pingt
             Environment.Exit(0);
         }
 
+        private static void PrintMissingPermissionAndExit()
+        {
+            WriteLineWithColor(Environment.NewLine + Strings.PingPermissionMissing, ColorFailed);
+            WriteLine($"{Environment.NewLine}{new string(' ', HelpIndent)}{PingPermission.GetGrantCommand(Environment.ProcessPath)}");
+
+            Environment.Exit(1);
+        }
+
         private static void PrintParameterInfoAndExit()
         {
             PrintParameterInfoAndExit(null);
@@ -1449,7 +1477,7 @@ namespace Pingt
             WriteLine($"                       host01{TargetDelimiter}host05{CountDelimiter}1   -> host01, host05, host06");
             WriteLine();
             WriteLine(Strings.HelpKeys);
-            WriteHelpEntry(Strings.KeyCtrlBreak, Strings.HelpShowStatistics);
+            WriteHelpEntry(OperatingSystem.IsWindows() ? Strings.KeyCtrlBreak : Strings.KeyCtrlBackslash, Strings.HelpShowStatistics);
             WriteHelpEntry(Strings.KeyCtrlC, Strings.HelpStopPinging);
             WriteHelpEntry(ToggleUnreachableTargetsKey.ToString(), Strings.HelpToggleUnreachableTargets);
             WriteHelpEntry(Strings.KeyArrows, Strings.HelpScroll);
