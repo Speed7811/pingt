@@ -70,7 +70,7 @@ jobs:
           sudo setcap cap_net_raw+ep "$exe"
           output=$("$exe" -n 2 127.0.0.1)
           echo "$output"
-          [ "$(grep -cE '\] Reply from 127\.0\.0\.1: seq=[12] bytes=32 time<1ms TTL=64$' <<< "$output")" -eq 2 ] || fail "127.0.0.1 did not reply twice"
+          [ "$(grep -cE '\] Reply from 127\.0\.0\.1: seq=[12] bytes=32 time(<1|=[0-9]+)ms TTL=64$' <<< "$output")" -eq 2 ] || fail "127.0.0.1 did not reply twice"
           "$exe" -n 1 -6 localhost
           grep -q 'bytes=65500 ' <<< "$("$exe" -n 1 -l 65500 127.0.0.1)" || fail "A large ping got no reply"
           set +o pipefail

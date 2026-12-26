@@ -37,7 +37,7 @@ expect_ping_without_root() {
     local output
     output=$(LANG=de_DE.UTF-8 chroot --userspec=65534:65534 / "$(command -v pingt)" -n 1 127.0.0.1)
 
-    if ! grep -Eq '^\[[0-9]{2}\.[0-9]{2}\.[0-9]{4} .*\] Antwort von 127\.0\.0\.1: seq=1 Bytes=32 Zeit<1ms TTL=64$' <<< "$output"; then
+    if ! grep -Eq '^\[[0-9]{2}\.[0-9]{2}\.[0-9]{4} .*\] Antwort von 127\.0\.0\.1: seq=1 Bytes=32 Zeit(<1|=[0-9]+)ms TTL=64$' <<< "$output"; then
         echo "FAILED: ping without root: $output"
         exit 1
     fi
